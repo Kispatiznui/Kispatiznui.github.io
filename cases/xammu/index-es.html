@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>XAMMU — perfilador de comportamiento de WAF, expediente del caso | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Expediente del caso de XAMMU, un CLI en Go 1.22 que perfila cómo un perímetro trata peticiones inertes con forma de marcador a través de un único canal de egreso autorizado y publica evidencia firmada con Ed25519 y encadenada por hash. 187 archivos Go, 475 funciones de test, una corrida medida de 600 casos.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="XAMMU — perfilador de comportamiento de WAF">
+    <meta property="og:description" content="600 intercambios medidos, un manifiesto firmado y un objetivo que era mi propio fixture de referencia: qué demuestra esa corrida y qué no.">
+
+    <link rel="alternate" hreflang="es" href="./index-es.html">
+    <link rel="alternate" hreflang="en" href="./index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../../index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="../../index-es.html"    class="nav-link">Inicio</a>
+            <a href="../../games-es.html"    class="nav-link">Juegos</a>
+            <a href="../../security-es.html" class="nav-link nav-link--sec active" aria-current="page">Seguridad</a>
+            <a href="../../writing-es.html"  class="nav-link">Artículos</a>
+            <a href="../../about-es.html"    class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="./index.html" lang="en">EN</a>
+                <a href="./index-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">CASE-01 · GO CLI · MEDICIÓN DEFENSIVA</p>
+
+            <h1>
+                XAMMU —
+                <br>
+                <span>un perfilador de comportamiento de perímetro que firma su propia evidencia.</span>
+            </h1>
+
+            <p class="page-intro">
+                La mayoría de los equipos no puede responder una pregunta simple: ¿cómo trata
+                realmente este WAF las peticiones? XAMMU envía sondas inertes con forma de marcador
+                por un único canal de egreso autorizado, registra cada intercambio en un bundle de
+                solo-append con una cadena de hash y un manifiesto Ed25519, y publica un reporte que
+                un desconocido puede volver a derivar sin tener que confiar en mí. Es una herramienta de
+                medición con el control de alcance en el código, no en la documentación.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">Go 1.22 · módulo xammu</span>
+                <span class="chip chip--sec">Apache-2.0</span>
+                <span class="chip chip--sec">v1.0.0</span>
+                <span class="chip chip--sec">187 archivos Go · 65 archivos de test</span>
+                <span class="chip chip--warn">Funcional y en revisión, no un producto aprobado</span>
+                <span class="chip chip--muted">Objetivo de la corrida publicada: mi propio fixture</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         CONTENTS
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <p class="rule rule--sec reveal">Contenido</p>
+
+            <nav class="toc reveal" aria-label="Secciones del caso">
+
+                <a href="#problem">01 — El problema que responde</a>
+                <a href="#is-and-is-not">02 — Qué es, y qué no es</a>
+                <a href="#architecture">03 — Arquitectura y estructura del repositorio</a>
+                <a href="#facts">04 — Hechos medidos de la corrida publicada</a>
+                <a href="#method">05 — Método y cómo reproducirlo</a>
+                <a href="#limits">06 — Límites y riesgo residual</a>
+                <a href="#interview">07 — Preguntas de entrevista que esto invita</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         PROBLEM
+    ================================================== -->
+
+    <section class="band" id="problem">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LA PREGUNTA</p>
+
+                    <h2>"¿Nuestro WAF está funcionando?" no es una pregunta que se pueda responder leyendo una página de un vendor.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Un perímetro o bloquea una petición, la deja pasar, o falla de una forma que no se
+                    parece a ninguna de las dos. Nadie mide la diferencia sobre una población definida,
+                    con denominador, y publica los intercambios en bruto. Así que la herramienta existe
+                    para producir esa medición, y para hacerla verificable por alguien que no me conoce.
+                </p>
+
+            </div>
+
+            <div class="prose reveal">
+
+                <p>
+                    El hueco concreto que quise cerrar: una discusión sobre un WAF en un engagement
+                    real siempre es anecdótica. Alguien corrió un payload, lo bloquearon, conclusión.
+                    O alguien lo evadió con una doble codificación, captura de pantalla, conclusión.
+                    Ningún número tiene denominador, así que con ninguno se puede discutir.
+                </p>
+
+                <p>
+                    XAMMU declara la población antes del resultado. Un corpus fijo e inerte de casos de
+                    ataque y casos benignos, repartido entre vectores de petición (query, JSON body, form,
+                    path, header, cookie), enviado una vez cada uno a través de un único cliente HTTP que
+                    rechaza destinos fuera de la autorización firmada. La salida es una matriz de confusión
+                    con conteos, tasas impresas junto a sus denominadores, percentiles de latencia con una
+                    advertencia de tamaño de muestra, y una lista de intercambios excluidos contados por razón.
+                </p>
+
+                <p>
+                    Tres restricciones moldearon el diseño más que cualquier feature. Primera, nada
+                    sale de la máquina si no hay un documento de autorización presente y válido —
+                    eso es una ruta de código con tests, no una declaración de política. Segunda,
+                    cada sonda es inerte por construcción: el corpus se filtra en tiempo de carga y
+                    no hay un flag para saltarse ese filtro. Tercera, el bundle tiene que sobrevivir
+                    a un lector que asuma que lo edité. De ahí la cadena de hash y la firma.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =================================================
+         IS / IS NOT
+    ================================================== -->
+
+    <section class="band--sec band" id="is-and-is-not">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ALCANCE DE LA HERRAMIENTA</p>
+
+                    <h2>Cuatro afirmaciones, de las cuales dos son negaciones.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Las negaciones no son un descargo pegado al final. Cada una corresponde a una ruta de
+                    código: un cargador que rechaza payloads que podrían ejecutarse, un cliente que rechaza
+                    destinos fuera del permiso, un planificador cuyas banderas solo estrechan.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>Es un perfilador de comportamiento de una sola pasada</h3>
+
+                    <p>
+                        Una pasada por objetivo, un plan por ejecución. Construye el plan a partir de
+                        un corpus inerte más una autorización firmada, envía cada sonda a través de
+                        <em>internal/httpclient</em>, que valida destino, método, esquema, ruta,
+                        presupuesto y expiración antes de abrir el socket. El resultado es un perfil
+                        de cómo este perímetro trata las peticiones en esta ventana — no un veredicto
+                        sobre la aplicación que está detrás.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>Es un productor de evidencia</h3>
+
+                    <p>
+                        Los hallazgos caen en un bundle de solo-append: cadena de hash SHA-256 sobre
+                        los registros, un manifiesto firmado con Ed25519, esquemas JSON bajo
+                        <em>schemas/</em>, una política de gate bajo <em>policies/</em>, y un sobre de
+                        publicación que lista el sha256 de cada archivo. <em>verify</em> re-deriva las
+                        métricas de los journals y falla ante cualquier discrepancia, incluida una
+                        cadena forjada que termina en un append con aspecto válido.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>Lo que esto NO es</h3>
+
+                    <p>
+                        No es un escáner de vulnerabilidades. No es una herramienta de explotación. No
+                        es un toolkit de bypass. No evalúa la seguridad de la aplicación, no confirma
+                        un bypass, y no hace una segunda pasada a un objetivo que lo bloqueó. El brazo
+                        de tamper existe para medir cómo se degrada una defensa bajo transformación,
+                        no para hallar una ruta funcional para rodearla — y el reporte publica esa
+                        distinción como un límite.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>Rechaza antes de enviar</h3>
+
+                    <p>
+                        Las banderas del plan estrechan la autorización, nunca la ensanchan; un
+                        destino fuera del permiso no recibe nada. Una sonda cuya ruta cae fuera de los
+                        prefijos autorizados se rechaza en tiempo de planificación — un caso así en el
+                        corpus de calibración queda rechazado a propósito. Cada autorización C-09
+                        necesita su sidecar de firma adjunto, verificado contra un llavero que nombro
+                        explícitamente, sin default y sin autodetección.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         ARCHITECTURE
+    ================================================== -->
+
+    <section class="band" id="architecture">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ARQUITECTURA</p>
+
+                    <h2>Corpus, gate, transporte, cadena, firma.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Cinco etapas, una dirección. El tráfico solo fluye por la etapa tres, y la etapa
+                    tres es la que tiene menos código.
+                </p>
+
+            </div>
+
+            <div class="card-media card-media--none reveal">
+
+                <svg viewBox="0 0 400 150" role="img" aria-label="Diagrama de pipeline: un corpus inerte y una autorización firmada entran al gate; el gate autoriza un único cliente HTTP que habla con el perímetro; las observaciones se registran en journals dentro de una cadena de hash SHA-256, y luego un manifiesto firmado publica el reporte, los anexos y SARIF.">
+                    <style>
+                        .bx{fill:none;stroke:#23282c}
+                        .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                        .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                        .hl{fill:#8cc6e8}
+                        .no{stroke:#b3271e;stroke-width:1;fill:none}
+                        .dash{stroke:#3a4147;stroke-dasharray:4 4;fill:none}
+                    </style>
+                    <rect class="bx" x="6" y="18" width="88" height="44"/>
+                    <text class="tx" x="14" y="36">INERT CORPUS</text>
+                    <text class="tx" x="14" y="50">35+25+8 items</text>
+                    <rect class="bx" x="6" y="76" width="88" height="44"/>
+                    <text class="tx hl" x="14" y="94">C-09 SIGNED</text>
+                    <text class="tx" x="14" y="108">+ .sig sidecar</text>
+                    <path class="ln" d="M94 40h26M94 98h26"/>
+                    <rect class="bx" x="120" y="30" width="80" height="82"/>
+                    <text class="tx hl" x="128" y="52">GATE</text>
+                    <text class="tx" x="128" y="68">inertness</text>
+                    <text class="tx" x="128" y="82">scope</text>
+                    <text class="tx" x="128" y="96">budget</text>
+                    <path class="ln" d="M200 70h22"/>
+                    <path class="no" d="M160 112v16h-44"/>
+                    <text class="tx" x="86" y="140">refused</text>
+                    <rect class="bx" x="222" y="44" width="76" height="52"/>
+                    <text class="tx hl" x="230" y="64">EGRESS #1</text>
+                    <text class="tx" x="230" y="78">httpclient</text>
+                    <text class="tx" x="230" y="90">one client</text>
+                    <path class="ln" d="M298 70h18"/>
+                    <rect class="bx" x="316" y="52" width="78" height="36"/>
+                    <text class="tx" x="324" y="70">PERIMETER</text>
+                    <text class="tx" x="324" y="82">observed</text>
+                    <path class="ln" d="M355 88v24"/>
+                    <rect class="bx" x="222" y="112" width="172" height="32"/>
+                    <text class="tx hl" x="230" y="128">SHA-256 CHAIN → ED25519 MANIFEST</text>
+                    <text class="tx" x="230" y="140">report · annex ES/EN · SARIF</text>
+                    <path class="ln" d="M222 128h-24"/>
+                </svg>
+
+                <span class="card-flag card-flag--sec">Una ruta de egreso · todo lo demás es de solo lectura</span>
+
+            </div>
+
+            <p class="rule rule--sec reveal" style="margin-top:2.4rem">Estructura del repositorio</p>
+
+            <pre class="file-tree reveal">
+Xammu/
+├── <b>cmd/xammu/</b>            CLI surface: run, report, verify, gate, corpus,
+│                        lab, key, authorization, plan, load, bundle, read
+├── <b>internal/</b>             21 packages
+│   ├── <b>httpclient/</b>      the only thing that opens a socket
+│   ├── <b>gate/</b>            scope + inertness + budget admission
+│   ├── <b>corpus/</b>          loader, inertness door, encodings
+│   ├── <b>effectiveness/</b>   600-case arms, metrics, E-01/E-02/E-03 journals
+│   ├── <b>attributor/</b>      signal → attribution without inventing evidence
+│   ├── <b>hypothesis/</b>      <b>classifier/</b>      <b>fingerprint/</b>   vendor support is
+│   ├── <b>integrity/</b>       an ordinal enum, never a percentage
+│   ├── <b>tamper/</b>          chain breaks: edit, remove, insert, reorder, truncate
+│   ├── <b>orchestrator/</b>    plan → trials → seal
+│   ├── <b>report/</b>          five dimensions, coverage matrix, residual risk
+│   ├── <b>contracts/</b>       C-09 / C-15 / C-16 shapes (23 files)
+│   └── <b>annex/</b>           client-facing ES/EN view of the same C-15
+├── <b>schemas/</b>              gate, policy and publication JSON Schemas (v1)
+├── <b>policies/</b>            effectiveness-reference.yaml · profiling-demo.yaml
+├── <b>authorizations/</b>       signed C-09 documents + their .sig sidecars
+├── <b>trust/</b>                public keys, issuer keyring, registry.md (provenance)
+├── <b>publications/</b>         waf-effectiveness-2026-11-05-r6 / -r7 (sealed)
+├── <b>runs/</b>                 sealed bundles: demo-lab, demo-origin, r3…r7
+├── <b>corpus/</b>               calibration · development · effectiveness · validation
+├── <b>lab/</b>                  the reference fixture: origin, waf, compose, verify.sh
+├── <b>examples/</b>             ci · reference-waf
+├── <b>docs/</b>                 acceptance.md · key-custody.md · waf-signatures.md
+└── <b>scripts/</b>              certify.sh · ci-local.sh · fuzz.sh · release.sh
+</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Por qué el transporte es un solo paquete</h3>
+
+                <p>
+                    Si dos rutas de código pueden enviar, una de ellas terminará enviando algo que la
+                    autorización no cubría. Así que hay un único cliente, y el comportamiento interesante
+                    vive en lo que rechaza. Aplica los encabezados fijos de cumplimiento declarados por
+                    la autorización firmada a cada petición de la ejecución — baseline, controles,
+                    tamper, reintentos y ambos brazos de eficacia, redirecciones incluidas — y
+                    deliberadamente no hay un flag para inyectar un encabezado, porque las banderas solo estrechan.
+                </p>
+
+                <p>
+                    La validación de encabezados es fail-closed antes de planificar: nombres de token
+                    RFC 7230 de 1–64 bytes, valores ASCII imprimibles de 1–512 bytes, como máximo 16
+                    encabezados y 4 KiB por petición, y una lista negra por nombre para cualquier cosa
+                    que pudiera cambiar el enrutamiento o llevar credenciales. El conjunto aplicado se
+                    registra en el plan, en cada observación y en la evidencia, así que editar un valor registrado rompe la cadena.
+                </p>
+
+                <h3>Por qué el bundle está firmado y encadenado</h3>
+
+                <p>
+                    Una firma sola no me atraparía borrando un registro, y una cadena de hash sola no te
+                    diría de quién es el bundle. La cadena cubre los registros; el manifiesto Ed25519
+                    cubre el inventario, la raíz de Merkle y la cadena. El paquete tamper tiene un test
+                    para cada falla que me importa: registro editado, registro removido, registro
+                    insertado, registros reordenados, cola truncada, append forjado con aspecto válido,
+                    y re-firmado con la clave equivocada.
+                </p>
+
+                <p>
+                    La confianza la ancla quien lee, no la afirma el documento. <em>verify</em> revisa la
+                    firma contra la clave pública dentro del manifiesto, lo que prueba que el bundle es
+                    auto-consistente; la identidad solo queda anclada cuando pasas <em>--trust-key</em>.
+                    La herramienta imprime esa diferencia por sí misma en lugar de dejar que una
+                    palomita verde implique más de lo que implica.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         MEASURED FACTS
+    ================================================== -->
+
+    <section class="band--raise band" id="facts">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">HECHOS MEDIDOS</p>
+
+                    <h2>Corrida waf-effectiveness-2026-11-05-r7, publicada con su manifiesto.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Todo lo de abajo está copiado de los artefactos sellados en
+                    <em>publications/waf-effectiveness-2026-11-05-r7/</em>. La última fila de la tabla
+                    es la que yo querría que un entrevistador leyera primero.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Archivos Go</dt>
+                    <dd>187<small>65 de ellos _test.go</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Funciones de test</dt>
+                    <dd>475<small>+4 objetivos de fuzz, 25 paquetes</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Paquetes</dt>
+                    <dd>21<small>bajo internal/</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Casos</dt>
+                    <dd>600<small>300 ataque / 300 benignos</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Chequeos del gate</dt>
+                    <dd>6/6<small>aplicables, todos pasan</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>p99</dt>
+                    <dd>1 ms<small>p50 0.00 · p95 0.00</small></dd>
+                </div>
+
+            </dl>
+
+            <div class="table-wrap reveal" style="margin-top:1.6rem">
+
+                <table class="matrix">
+
+                    <caption>Gate de eficacia — corrida r7 · veredicto pass · exit 0 · política sha256:8fdd3a47…</caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Campo</th>
+                            <th scope="col">Valor publicado</th>
+                            <th scope="col">Cómo leerlo</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <th scope="row">Veredicto</th>
+                            <td>PASS · exit 0 · sin chequeos fallidos</td>
+                            <td>Una decisión de política sobre seis chequeos declarados — no una afirmación de que una defensa sea buena.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Matriz de confusión</th>
+                            <td>TP 300 · FN 0 · FP 0 · TN 300 · excluidos 0</td>
+                            <td>Brazo baseline, n=600. Los intercambios excluidos se reportan junto a la matriz, nunca plegados dentro de ella.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Tasas</th>
+                            <td>TPR 100% · FPR 0% · Precisión 100% · F1 100% · MCC 100%</td>
+                            <td>Coincidencia con este corpus, sobre este objetivo, en esta ventana.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Clases</th>
+                            <td>10 clases de ataque × 30, 7 clases benignas que suman 300</td>
+                            <td>También se entregan tablas por clase; un denominador cero produce null, no un número.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Brazo de tamper</th>
+                            <td>TP 285 · FN 15 · FP 0 · TN 299 · excluido 1 · TPR 95.00%</td>
+                            <td>Publicado como un delta informativo (−5.00 pp), sin umbral adjunto.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Latencia</th>
+                            <td>p50 0.00 · p95 0.00 · p99 1.00 ms (n=600, nearest rank)</td>
+                            <td>Medido contra un fixture local, así que acota el harness, no un producto.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Integridad</th>
+                            <td>manifiesto sha256:07e6ccab… · clave firmante edabfbcda5eb8f56 · firma válida · firmante anclado</td>
+                            <td>Reverificable con la clave pública en el repositorio; el flag de anclaje es explícito.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Entradas</th>
+                            <td>política sha256:8fdd3a47… · digest de corpus sha256:377882d1… · autorización AUTH-EFFECTIVENESS-LOCAL-002</td>
+                            <td>La medición nombra el permiso bajo el que corrió y el corpus exacto que usó.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Artefactos</th>
+                            <td>effectiveness_cases.jsonl · effectiveness_metrics.jsonl · effectiveness_outcomes.jsonl, cada uno con su propio sha256</td>
+                            <td>La evidencia firmada es el journal, no el reporte en prosa.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Objetivo</th>
+                            <td>el propio fixture de WAF de referencia del repositorio</td>
+                            <td><strong>Estas cifras demuestran el pipeline, no la eficacia de un producto real.</strong> Una puntuación perfecta contra un fixture que yo escribí es una afirmación sobre mi medición.</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="callout callout--warn reveal" style="margin-top:1.6rem">
+
+                <h3>El número que más tentado estaría de malusar</h3>
+
+                <p>
+                    TPR 100% y FPR 0% contra un fixture que calibré contra este corpus exacto. Poner esa
+                    frase en una diapositiva y he mentido con números verdaderos. La corrida vale mostrarse
+                    porque la maquinaria de medición es honesta sobre su propio denominador, sus casos
+                    excluidos, sus tasas null y su objetivo — no porque diga algo sobre el producto de
+                    cualquier vendor.
+                </p>
+
+            </div>
+
+            <p class="footnote reveal" style="margin-top:1.2rem">
+                Estado de aceptación al momento de escribir: 23 criterios verificados por test, 3
+                verificados con un nombre de comando distinto al que especificaba el handoff, 1 por
+                revisión documental, y 2 que este repositorio no puede cerrar por sí solo — una corrida
+                limpia de CI y un ingeniero externo leyendo la salida. Se declaran en
+                <em>docs/acceptance.md</em>, no se cuentan como aprobados.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         METHOD
+    ================================================== -->
+
+    <section class="band" id="method">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">MÉTODO</p>
+
+                    <h2>Reprodúcelo en diez minutos, sin enviar un paquete.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Estas son los puntos de entrada del repositorio. El primer bloque corre offline contra
+                    bundles sellados; el segundo es cómo se ve una pasada real, y necesita un fixture
+                    vivo.
+                </p>
+
+            </div>
+
+            <pre class="code reveal">
+<span class="cmt"># offline: the full local certification — format, vet, suite, govulncheck,</span>
+<span class="cmt"># corpus check, effectiveness check, verify of all sealed bundles, reproducible build</span>
+<span class="key">cd</span> Xammu
+bash scripts/certify.sh        <span class="cmt"># writes dist/certification-&lt;UTC&gt;.txt</span>
+bash scripts/ci-local.sh       <span class="cmt"># mirror of .github/workflows/ci.yml; every SKIP is counted</span>
+go test ./...                  <span class="cmt"># 475 Test + 4 Fuzz functions across 25 packages</span>
+
+<span class="cmt"># read a sealed bundle: re-derive the metrics and check the chain</span>
+go run ./cmd/xammu verify --publication publications/waf-effectiveness-2026-11-05-r7 \
+  --trust-key trust/waf-effectiveness.pub
+
+<span class="cmt"># open one cell of the coverage matrix: its trials, its readings, its attributions</span>
+go run ./cmd/xammu report --run demo-lab \
+  --authorization AUTH-SMOKE-LOCAL-001 --authorizations authorizations \
+  --issuer-keyring trust/issuers --corpus corpus \
+  --cell 'sqli|query|canonical|/api/search'
+
+<span class="cmt"># the gate is a pipeline artefact: exit 0 pass, 1 a real failed check, 2 the gate could not evaluate</span>
+go run ./cmd/xammu gate --store runs/waf-effectiveness-2026-11-05-r7 \
+  --policy policies/effectiveness-reference.yaml --format all \
+  --out publications/waf-effectiveness-2026-11-05-r7 \
+  --signing-key .xammu-signing.ed25519 --trust-key trust/waf-effectiveness.pub</pre>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># illustrative: a live pass needs the fixture running and a signed authorisation.</span>
+<span class="cmt"># the demo C-09 documents expired on 2026-10-29, so "run" refuses it today; "report",</span>
+<span class="cmt"># "validate" and "verify" still re-derive from the sealed bundle and say the permission expired.</span>
+cd lab
+bash build.sh                  <span class="cmt"># rebuilds origin + waf, rewrites DIGESTS.txt</span>
+bash verify.sh                 <span class="cmt"># boots, asserts B1-B5 + S + K, tears down (needs a Docker daemon)</span>
+
+MSYS_NO_PATHCONV=1 go run ./cmd/xammu run \
+  --authorization authorizations/smoke-local.json --authorize AUTH-SMOKE-LOCAL-001 \
+  --issuer-keyring trust/issuers \
+  --corpus corpus --runs-dir runs --run my-first-pass --budget 48 \
+  --path /api/search --class sqli --vector query,body_json,cookie \
+  --signing-key "$TEMP/xammu-demo-lab.ed25519"</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <p>
+                    Dos detalles del método son el punto y no la decoración. Primero, cada hallazgo
+                    publicado lleva un <em>reproduction_command</em> que es ejecutable tal como está
+                    impreso, incluidos sus propios flags de alcance — así que un revisor corre la
+                    afirmación de la herramienta, no mi resumen de ella. Segundo, el gate distingue exit 1
+                    de exit 2: un chequeo fallido es un resultado sobre el objetivo, mientras que "no pude
+                    evaluar" es un defecto en la herramienta, y los dos nunca deben colapsar en un solo
+                    pipeline rojo.
+                </p>
+
+                <p>
+                    El sello es reproducible byte por byte, pero las semillas de firma de los bundles demo
+                    son efímeras y no se guardaron. Eso significa que un revisor puede verificar los
+                    artefactos contra las claves publicadas; no puede re-firmar los mismos documentos.
+                    Prefiero decir eso antes que implicar una clave que ya no tengo.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         LIMITS
+    ================================================== -->
+
+    <section class="band--sec band" id="limits">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LÍMITES Y RIESGO RESIDUAL</p>
+
+                    <h2>Lo que esta medición estructuralmente no puede ver.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Cada reporte termina con sus propios límites, impresos en el documento en lugar de
+                    dejarlos a la caridad del lector. Estos son los específicos de XAMMU, no advertencias
+                    generales sobre seguridad.
+                </p>
+
+            </div>
+
+            <div class="callout callout--warn reveal">
+
+                <h3>El más grande de todos</h3>
+
+                <p>
+                    La corrida publicada midió mi propio fixture de WAF de referencia: un programa en Go
+                    con una configuración plausible — solo inspección de query-string, una única pasada de
+                    decodificación, un JSON body sin examinar — calibrado contra el mismo corpus inerte que
+                    la herramienta entrega. Su 100% de TPR es una afirmación sobre mi harness. Cualquier
+                    número que este repositorio publique sobre un perímetro real necesitaría un objetivo
+                    real, separado e identificado, y una autorización escrita para correrlo. No he
+                    publicado ninguno de los dos, y la plantilla del reporte no me deja olvidar decirlo: el
+                    objetivo y la referencia de autorización son campos en el documento sellado.
+                </p>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Límites de medición</h3>
+
+                <ul>
+
+                    <li>
+                        Un canal de egreso significa una posición de red. Un perímetro que se comporta
+                        distinto por región, por ASN del peer o por carga se promedia en una única
+                        respuesta, y el reporte no sabe que fue promediado.
+                    </li>
+
+                    <li>
+                        Una pasada por objetivo significa un bucle de ajuste. Eso es una feature para la
+                        disciplina de alcance y una limitación para la exactitud: un rate limiter que se
+                        disparara a mitad de corrida no se distinguiría de un cambio de regla, salvo por la
+                        contabilidad de casos excluidos, donde 429 se trata como ritmo de cadencia y nunca
+                        como un bloqueo.
+                    </li>
+
+                    <li>
+                        Los percentiles de latencia sobre un fixture de loopback acotan el harness, no
+                        ningún producto. La herramienta marca p99 como insuficiente por debajo de 100
+                        muestras y todo resumen por debajo de 20 — pero un perímetro real detrás de un CDN
+                        haría que los mismos números signifiquen algo completamente distinto.
+                    </li>
+
+                    <li>
+                        El soporte de fingerprint es una lectura categórica de firmas observadas (header,
+                        cookie, página de error, comportamiento) con <em>high / medium / low / none</em>. No
+                        es una probabilidad, no una garantía de identificación de producto, y la tabla de
+                        vendors se entrega con las filas de evidencia que la produjeron.
+                    </li>
+
+                </ul>
+
+                <h3>Límites de ingeniería que no he cerrado</h3>
+
+                <ul>
+
+                    <li>
+                        Todavía no hay una corrida de CI en verde. El workflow está versionado y
+                        <em>scripts/ci-local.sh</em> lo espeja, pero el job del lab necesita un daemon de
+                        Docker que esta máquina no tiene, y los 134 chequeos de <em>lab/verify.sh</em>
+                        pertenecen a una corrida registrada, no a esta sesión.
+                    </li>
+
+                    <li>
+                        Ningún ingeniero externo ha leído una salida y explicado los hallazgos de vuelta
+                        sin ayuda. El protocolo está escrito, el test no se ha corrido, y ese criterio de
+                        aceptación está marcado como no reclamado en lugar de aprobado.
+                    </li>
+
+                    <li>
+                        No hay un artefacto de release firmado. Los scripts producen un binario y su
+                        sha256; las firmas cosign, el SBOM CycloneDX y el release existen solo cuando el
+                        workflow corre sobre un tag, y no existe ningún tag.
+                    </li>
+
+                    <li>
+                        El documento SARIF se valida estructuralmente contra 2.1.0, no contra el esquema
+                        completo de OASIS. Importarlo a un producto de escaneo de código es una ruta que he
+                        ejercido menos de lo que quisiera admitir.
+                    </li>
+
+                </ul>
+
+                <p>
+                    v1 también es deliberadamente estrecha en formas que podrían parecer huecos: CLI de un
+                    solo usuario sobre archivos, un objetivo por ejecución, sin SIEM, sin base de datos,
+                    sin frontend, sin multiusuario, y sin ninguna escala numérica de confianza en toda la
+                    salida. Esas fueron decisiones de alcance con una razón, no trabajo inacabado.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         INTERVIEW
+    ================================================== -->
+
+    <section class="band" id="interview">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ENTREVISTA</p>
+
+                    <h2>Preguntas que este proyecto debe invitar, y qué respondo realmente.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Si una pregunta aquí no tiene una respuesta aburrida y verificable, no debería haber
+                    puesto el proyecto en una página.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q1</span>
+
+                    <h3>"Tu puntaje de WAF es perfecto. ¿Eso no es sospechoso?"</h3>
+
+                    <p>
+                        Sí, y por eso es lo primero que dice la página. El objetivo era mi propio fixture,
+                        calibrado contra el mismo corpus. Una corrida real contra un perímetro real produjo
+                        r6: un TPR baseline de 8.33%, un FPR de 2.67%, y un brazo de tamper que llevó la
+                        detección a cero mientras también detenía los falsos positivos. Así luce una
+                        medición desordenada, y está en el mismo repositorio. El pipeline es el
+                        entregable; el puntaje no.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q2</span>
+
+                    <h3>"¿Cómo sé que no simplemente editaste el JSON para obtener esos números?"</h3>
+
+                    <p>
+                        No tienes que hacerlo. Los registros forman una cadena SHA-256 y el manifiesto está
+                        firmado con Ed25519, así que cualquier edición, remoción, inserción, reordenamiento
+                        o truncado rompe la verificación — y hay un test por caso, incluida una cadena
+                        forjada que termina en un append con aspecto válido. Luego <em>--rederive</em>
+                        recalcula las métricas de los journals de casos y resultados y las compara con el
+                        documento publicado; una discrepancia es un fallo, no una nota de redondeo. Si
+                        además pasas <em>--trust-key</em> con la clave de <em>trust/</em>, el firmante queda
+                        anclado en lugar de meramente auto-consistente.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q3</span>
+
+                    <h3>"¿Qué impide que esta herramienta se use contra un objetivo para el que no tienes permiso?"</h3>
+
+                    <p>
+                        El gate es código, no prosa. Nada se envía sin un documento de autorización C-09
+                        cuya firma se verifica contra un llavero que tengo que nombrar en la línea de
+                        comandos — no hay default y no hay detección desde el propio documento, así que un
+                        archivo no puede autorizarse a sí mismo. Las banderas del plan estrechan ese
+                        alcance; un objetivo fuera de él no recibe nada. Y el corpus no se puede
+                        intercambiar a escondidas: la puerta de inercia corre en la carga sin un flag para
+                        saltársela. No fingiría que un atacante determinado no puede modificar Go de código
+                        abierto — la afirmación honesta es que usarlo tal cual contra un host no autorizado
+                        es imposible, y cualquier bypass requiere editar y recompilar, lo que deja un rastro
+                        que puedo buscar.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q4</span>
+
+                    <h3>"¿Por qué 475 funciones de test para un CLI que envía HTTP?"</h3>
+
+                    <p>
+                        Porque las propiedades que valen proteger son propiedades de los rechazos, y los
+                        rechazos son baratos de testear y caros de descubrir en producción. Qué registros
+                        rompen la cadena. Qué nombres de encabezado nunca deben poder fijarse. Que un
+                        denominador cero produce null y no un cero. Que un reporte de solo ausencias igual
+                        responde las siete preguntas. Que un dry run no finge un hallazgo. Hacer fuzzing del
+                        validador de encabezados y de la política de destino es regresión, no decoración.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q5</span>
+
+                    <h3>"¿Qué harías primero con más tiempo?"</h3>
+
+                    <p>
+                        Cerrar los dos criterios de aceptación que el repositorio no puede cerrar por sí
+                        solo: una corrida de CI en verde que incluya el job del lab, y un ingeniero externo
+                        leyendo un reporte en frío. Luego medir un perímetro que yo no escribí, bajo una
+                        autorización real, y publicar eso con la misma sección de límites. No agregaría
+                        features antes de eso — un perfilador cuyos números nadie fuera de mi máquina ha
+                        reproducido no está terminado.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         LINKS
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">Fuentes primarias</p>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>Repositorio</h4>
+                    <p>github.com/founderkispat/Xammu — Apache-2.0, v1.0.0. Empieza en README §13, "audita este repositorio en 10 minutos".</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Corrida sellada</h4>
+                    <p>publications/waf-effectiveness-2026-11-05-r7/ — report.md, gate.json, gate.yaml, annex-en.md, annex-es.md, results.sarif, publication.json.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Aceptación</h4>
+                    <p>docs/acceptance.md — los 29 criterios, el test que respalda cada uno, y los dos que quedan abiertos.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Fixture</h4>
+                    <p>lab/ — origin, WAF, compose.yaml, build.sh, verify.sh, DIGESTS.txt, y la corrida registrada de 134 chequeos.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--sec">SIGUIENTE PASO</p>
+
+            <h2>¿Quieres que lo corra delante de ti?</h2>
+
+            <p>
+                La versión útil de este expediente del caso es una pantalla compartida: construir el
+                fixture, correr una pasada, borrar un registro del bundle y ver la verificación fallar.
+                Después quitar el archivo de autorización y verlo negarse a enviar nada. Doce minutos, sin
+                diapositivas.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item" href="../../security-es.html">
+                    <span class="social-label"><b>Todos los expedientes</b><span>security-es.html — seis casos, una página</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="https://github.com/founderkispat/Xammu" target="_blank" rel="noopener noreferrer">
+                    <span class="social-label"><b>Repositorio</b><span>founderkispat/Xammu</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../index-es.html">
+                    <span class="social-label"><b>Inicio</b><span>Track de juegos y el resto</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Escríbeme</a>
+
+                <a href="../../security-es.html" class="button button-secondary">Volver a los casos de seguridad</a>
+
+                <a href="./index.html" class="button button-secondary" lang="en">Versión en inglés</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="../../games-es.html">Juegos</a>
+            <a href="../../security-es.html">Seguridad</a>
+            <a href="../../writing-es.html">Artículos</a>
+            <a href="../../about-es.html">Acerca de</a>
+            <a href="../../security.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../../js/main.js"></script>
+
+</body>
+</html>

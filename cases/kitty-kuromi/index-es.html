@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>KITTY y KUROMI — kit de engagement contenerizado, expediente del caso | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Expediente del caso de KITTY y KUROMI: dos imágenes de Docker en capas y un lanzador en Python que corren un entorno de engagement autorizado completo desde un USB sin instalación en el host, trece módulos, gates de autorización tipeados y un log de comandos que sobrevive al contenedor.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="KITTY & KUROMI — kit de engagement que corre desde un USB">
+    <meta property="og:description" content="Dos imágenes, trece módulos, el código de salida 75 como handoff, y un log de sesión que sobrevive al contenedor que lo produjo.">
+
+    <link rel="alternate" hreflang="es" href="./index-es.html">
+    <link rel="alternate" hreflang="en" href="./index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../../index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="../../index-es.html"    class="nav-link">Inicio</a>
+            <a href="../../games-es.html"    class="nav-link">Juegos</a>
+            <a href="../../security-es.html" class="nav-link nav-link--sec active" aria-current="page">Seguridad</a>
+            <a href="../../writing-es.html"  class="nav-link">Artículos</a>
+            <a href="../../about-es.html"    class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="./index.html" lang="en">EN</a>
+                <a href="./index-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">CASE-02 · PYTHON + DOCKER · TOOLING DE RED TEAM</p>
+
+            <h1>
+                KITTY &amp; KUROMI —
+                <br>
+                <span>un entorno de engagement que no instala nada.</span>
+            </h1>
+
+            <p class="page-intro">
+                Dos imágenes basadas en Kali y un lanzador en Python que corren desde un pendrive USB:
+                KITTY para reconocimiento y evasión de borde, KUROMI en capas sobre él para
+                post-exploración. Los contenedores son desechables por construcción, así que los
+                artefactos mueren con la sesión — pero cada comando que corrió se escribe en un log
+                que sobrevive, y nada llega a un host hasta que el operador tipea una frase. Este es
+                solo local: no hay un repositorio público al que apuntar.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">Python · Docker Compose v2</span>
+                <span class="chip chip--sec">2 imágenes · 13 módulos</span>
+                <span class="chip chip--sec">Handoff en código de salida 75</span>
+                <span class="chip chip--muted">Solo local · no publicado como repo</span>
+                <span class="chip chip--warn">SECURITY.md exige autorización escrita</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <p class="rule rule--sec reveal">Contenido</p>
+
+            <nav class="toc reveal" aria-label="Secciones del caso">
+
+                <a href="#problem">01 — El problema que responde</a>
+                <a href="#is-and-is-not">02 — Qué es, y qué no es</a>
+                <a href="#architecture">03 — Arquitectura y estructura del repositorio</a>
+                <a href="#facts">04 — Hechos medidos</a>
+                <a href="#method">05 — Método y cómo reproducirlo</a>
+                <a href="#limits">06 — Límites y riesgo residual</a>
+                <a href="#interview">07 — Preguntas de entrevista que esto invita</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="problem">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LA PREGUNTA</p>
+
+                    <h2>¿Puede un tercero reconstruir lo que realmente hice, solo con mis notas?</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Un kit de pentest suele ser un historial de shell y un montón de flags medio
+                    recordados. Este parte del requisito opuesto: el entregable tiene que contener el
+                    comando exacto, así que la herramienta tiene que capturarlo mientras corre — sin dejar
+                    nada instalado en la máquina que me dieron.
+                </p>
+
+            </div>
+
+            <div class="prose reveal">
+
+                <p>
+                    El escenario es concreto. Llegas a un sitio de cliente con una laptop prestada. No te
+                    dejan instalar nada en ella, no puedes conservar sus datos después, y aun así tienes
+                    que producir una cadena de evidencia que un revisor pueda leer meses después. La
+                    respuesta usual — una VM de Kali — resuelve el primer problema y crea dos más: una
+                    imagen gigante que cargar, y un sistema de archivos invitado donde los hallazgos
+                    se acumulan en silencio.
+                </p>
+
+                <p>
+                    Así que la restricción de diseño vino primero y las herramientas después. Todo corre
+                    dentro de un contenedor desechable iniciado con <em>--rm</em>. Lo único que persiste
+                    es el volumen <em>reports/</em> montado y, para KUROMI, <em>payloads/</em>. El lanzador
+                    nunca se instala en el host. Cada comando que el kit construye se ejecuta a través de
+                    un único runner que registra el argv, el estado de salida y la salida, y ese mismo log
+                    es lo que el reporte imprime — así que "encontramos X" siempre llega con la línea que
+                    lo produjo.
+                </p>
+
+                <p>
+                    La segunda pregunta que el kit responde es humana: un operador bajo presión de tiempo
+                    no debería tener que recordar si es <em>-sS</em> o <em>-sT</em>, o qué par de flags de
+                    nmap significa "sin DNS, sin exceso de timing". Eligen una opción numerada; el módulo
+                    construye, corre y registra el comando.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="is-and-is-not">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ALCANCE DE LA HERRAMIENTA</p>
+
+                    <h2>Un lanzador, una imagen y un log. No una plataforma.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    La línea que importa aquí está entre "la herramienta rechaza" y "el operador
+                    prometió". KITTY se sienta del segundo lado, y lo dice.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>Qué es: un toolkit efímero y registrado</h3>
+
+                    <p>
+                        Un lanzador por producto, seis módulos en KITTY y siete en KUROMI, cada uno
+                        registrado en una sola lista. Ningún módulo importa a otro, ninguno llama a
+                        <em>subprocess</em> por su cuenta, y ninguno escribe fuera de su workspace o
+                        del volumen reports. Esa restricción es lo que hace que agregar un séptimo
+                        módulo sea un copy-paste en lugar de un refactor.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>Qué es: dos mitades de un mismo engagement</h3>
+
+                    <p>
+                        KITTY es la primera mitad — nmap, subfinder, httpx, dnsx, perfilado de WAF,
+                        revisión de encabezados y TLS, sondas de egreso de firewall. KUROMI es la
+                        segunda mitad — generación de payloads, Impacket y NetExec, movimiento lateral,
+                        persistencia, análisis de secretos, manejo de C2, reporte. El handoff entre
+                        ellas es un código de salida: 75 significa "cambia de producto", y el lanzador
+                        en el host arranca el otro contenedor contra el mismo volumen.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>Lo que esto NO es</h3>
+
+                    <p>
+                        No es un escáner con una base legal adjunta, no es un agente autónomo, y no es
+                        una plataforma de C2. No decide el alcance: le pide al operador que tipee una
+                        frase. No es un servicio hosted — no hay web UI, ni API, ni daemon; el producto
+                        termina en un prompt de terminal dentro de un contenedor. Y no está publicado:
+                        no hay enlace de repositorio, porque el working tree lleva salida de engagement.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>Qué significa realmente "gated" aquí</h3>
+
+                    <p>
+                        Dos gates de texto, ambos registrados en el entregable. Ningún módulo emite
+                        tráfico hasta que el operador escribe <em>I HAVE AUTHORIZATION</em>. Del lado
+                        post-ex, cada verbo que muta un sistema además requiere un
+                        <em>I ACCEPT THE IMPACT</em> tipeado, recordado por host y verbo. Las
+                        credenciales, los pares <em>user:pass@host</em> y el material NTLM o Kerberos se
+                        enmascaran en el punto de entrada del logging, y el reporte terminado se
+                        reescanea y declara cero coincidencias restantes.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="architecture">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ARQUITECTURA</p>
+
+                    <h2>Cuatro capas, y un lugar angosto por donde salen los paquetes.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Entry shim, CLI, core, modules. El core es donde viven el alcance, subprocess, HTTP,
+                    el estado de sesión y los tipos de error, así que un módulo nuevo hereda el
+                    comportamiento de seguridad en lugar de reimplementarlo.
+                </p>
+
+            </div>
+
+            <div class="card-media card-media--none reveal">
+
+                <svg viewBox="0 0 400 150" role="img" aria-label="Diagrama: un lanzador USB revisa si hay Docker, arranca un contenedor efímero, el CLI despacha a los módulos a través de un core que controla el alcance y registra cada argv, y solo los volúmenes reports y payloads persisten.">
+                    <style>
+                        .bx{fill:none;stroke:#23282c}
+                        .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                        .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                        .hl{fill:#8cc6e8}
+                        .no{stroke:#b3271e;stroke-width:1;fill:none}
+                    </style>
+                    <rect class="bx" x="6" y="52" width="78" height="46"/>
+                    <text class="tx" x="14" y="70">USB</text>
+                    <text class="tx hl" x="14" y="82">run_kitty.sh</text>
+                    <text class="tx" x="14" y="94">no host install</text>
+                    <path class="ln" d="M84 75h20"/>
+                    <rect class="bx" x="104" y="46" width="70" height="58"/>
+                    <text class="tx hl" x="112" y="66">GATE</text>
+                    <text class="tx" x="112" y="80">typed</text>
+                    <text class="tx" x="112" y="92">sentence</text>
+                    <path class="ln" d="M174 75h18"/>
+                    <rect class="bx" x="192" y="30" width="98" height="90"/>
+                    <text class="tx" x="200" y="48">docker run --rm</text>
+                    <text class="tx hl" x="200" y="62">kali container</text>
+                    <text class="tx" x="200" y="78">core.runner</text>
+                    <text class="tx" x="200" y="90">argv + audit log</text>
+                    <text class="tx" x="200" y="106">nmap / httpx / impacket</text>
+                    <path class="ln" d="M290 60h24"/>
+                    <path class="no" d="M290 100h24"/>
+                    <rect class="bx" x="314" y="38" width="80" height="40"/>
+                    <text class="tx hl" x="322" y="56">./reports</text>
+                    <text class="tx" x="322" y="70">survives</text>
+                    <rect class="bx" x="314" y="88" width="80" height="40"/>
+                    <text class="tx" x="322" y="106">container fs</text>
+                    <text class="tx hl" x="322" y="120">x gone at exit</text>
+                    <text class="tx" x="104" y="140">exit 75 → launcher starts the other image, same volume</text>
+                </svg>
+
+                <span class="card-flag card-flag--sec">cap_add en lugar de --privileged</span>
+
+            </div>
+
+            <p class="rule rule--sec reveal" style="margin-top:2.4rem">Estructura del repositorio</p>
+
+            <pre class="file-tree reveal">
+kitty/                            <i># one tree, two products</i>
+├── <b>kitty.py</b> · <b>kuromi.py</b>        ~12-line entry shims; each image's ENTRYPOINT
+├── <b>run_kitty.sh .bat</b>            USB launchers: check Docker, require Compose v2,
+│                                 build only if needed, forward --target/--dry-run/--doctor
+├── kitty/                        <i># product one</i>
+│   ├── <b>cli.py</b>                  banner, session header, menu, dispatch, key x
+│   ├── config.py                 frozen Settings from KITTY_* environment
+│   ├── ui.py                     colour with monochrome fallback, tables, prompts
+│   ├── core/
+│   │   ├── <b>scope.py</b>            target parser + the authorisation gate
+│   │   ├── <b>runner.py</b>           argv-only subprocess, timeout, truncation, command log
+│   │   ├── http.py               client with retries; a POST is never retried
+│   │   ├── state.py              Session: findings + commands + artifacts, JSON
+│   │   └── errors.py             KittyError hierarchy, every one with a hint
+│   └── modules/                  recon · web_analyzer · waf_profiler ·
+│                                 firewall_evasion · custom_scripts · report_generator
+├── kuromi/                       <i># product two, reuses kitty.core</i>
+│   ├── cli.py · config.py · ui.py
+│   ├── core/  kit · <b>gate</b> · handlers · <b>secrets</b> · vault · tools
+│   └── modules/ payload_generator · evasion · lateral_movement ·
+│                persistence · post_exploit · c2_handler · report_generator
+├── <b>Dockerfile</b>                   kali-rolling; ProjectDiscovery binaries verified
+│                                 against their published sha256 checksums before install
+├── <b>Dockerfile.kuromi</b>            FROM kitty:latest, adds the post-ex toolset
+├── docker-compose.yml            services kitty + kuromi (+ kitty-l2 on host networking)
+├── tests/                        16 files; no network, no targets, argv captured
+├── scripts/ payloads/ reports/   mounted volumes
+├── requirements.txt · requirements-dev.txt
+└── SECURITY.md · README.md
+</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>La parte que defendería en una revisión de diseño</h3>
+
+                <p>
+                    Las imágenes están en capas, no duplicadas. KUROMI empieza <em>FROM kitty:latest</em> y
+                    carga ambos paquetes de Python, por eso cambiar de producto a mitad de sesión es una
+                    tecla dentro de un contenedor en lugar de un reinicio — y por eso el USB guarda unos
+                    770 MB más una capa de 5.7 GB en vez de dos imágenes de Kali independientes. Tres ARGs
+                    de build mantienen la cola pequeña cuando el operador no los necesita.
+                </p>
+
+                <p>
+                    Los privilegios se nombran, no se agitan. El compose file otorga <em>NET_RAW</em>,
+                    <em>NET_ADMIN</em> y <em>NET_BIND_SERVICE</em> en lugar de <em>--privileged</em>, y
+                    agrega <em>no-new-privileges:true</em>. Dentro de la imagen <em>nmap -sS</em>,
+                    <em>ping</em> y <em>tcpdump</em> siguen funcionando; lo que se bloquea es la escalada
+                    setuid dentro de un contenedor cuyo único trabajo es parsear respuestas hostiles.
+                </p>
+
+                <p>
+                    El runner solo acepta listas de argv, nunca un string de shell, y el scope parser
+                    rechaza un objetivo que parece una opción antes de que llegue a una línea de comandos.
+                    Esa es una decisión chica y aburrida que cierra la clase de bug de "el report
+                    generator escribió un archivo fuera del workspace".
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band" id="facts">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">HECHOS MEDIDOS</p>
+
+                    <h2>Tamaños, conteos y una baseline de tests con fecha.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Todo esto es legible en el working tree. Las cifras de test son la corrida
+                    registrada el 2026-10-27, en la imagen y sobre un host Windows, y difieren a
+                    propósito.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Módulos</dt>
+                    <dd>6 + 7<small>KITTY y KUROMI</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Imágenes</dt>
+                    <dd>2<small>en capas, no duplicadas</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>kitty:latest</dt>
+                    <dd>~770 MB</dd>
+                </div>
+
+                <div class="metric">
+                    <dt>kuromi:latest</dt>
+                    <dd>~5.7 GB<small>construida sobre kitty</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Instalación en el host</dt>
+                    <dd>Ninguna</dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Handoff</dt>
+                    <dd>exit 75</dd>
+                </div>
+
+            </dl>
+
+            <div class="table-wrap reveal" style="margin-top:1.6rem">
+
+                <table class="matrix">
+
+                    <caption>Verificado desde el working tree y la corrida de tests registrada del 2026-10-27</caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Propiedad</th>
+                            <th scope="col">Valor</th>
+                            <th scope="col">Por qué es un hecho y no una intención</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <th scope="row">Suite de tests</th>
+                            <td>313 passed en <em>kuromi:latest</em>; 305 passed / 8 skipped en un host Windows</td>
+                            <td>Los skipped están nombrados: un binario <em>dig</em> faltante y permisos de NTFS para los bits de symlink y ejecutable — no fallos barridos bajo un conteo.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Archivos de test</th>
+                            <td>15 módulos de test + <em>conftest.py</em> bajo <em>tests/</em></td>
+                            <td>La suite corre sin red y sin objetivo: cualquier cosa que hable con un host se prueba contra un listener de loopback o un argv capturado.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Archivos Python</th>
+                            <td>56 fuera del virtualenv</td>
+                            <td>18 en <em>kitty/</em>, 19 en <em>kuromi/</em>, 16 en <em>tests/</em>, dos entry shims, un script.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Chequeos estáticos</th>
+                            <td><em>pyflakes</em> y <em>compileall</em> limpios en ambos entornos</td>
+                            <td>Registrados en la misma sección de verificación que la baseline de tests.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Privilegios</th>
+                            <td><em>cap_add: NET_RAW, NET_ADMIN, NET_BIND_SERVICE</em> · <em>no-new-privileges:true</em></td>
+                            <td>Verificado dentro de la imagen corriendo: <em>nmap -sS</em>, <em>ping</em> y <em>tcpdump</em> siguen funcionando.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Persistencia</th>
+                            <td>Solo <em>./reports</em>, <em>./scripts</em>, <em>./tmp</em>, y <em>./payloads</em> más un named volume en KUROMI</td>
+                            <td>Cada corrida es <em>docker compose run --rm</em>; no hay un container_name fijo, así que dos sesiones no pueden colisionar.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Gates</th>
+                            <td>Dos frases tipeadas, ambas impresas en el entregable</td>
+                            <td><em>test_scope_gate.py</em> afirma que no hay tráfico sin la frase, y que un objetivo con forma de opción se rechaza antes de llegar a un argv.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Redacción</th>
+                            <td>Enmascarado en el punto de entrada del logging; el reporte se reescanea y declara 0 coincidencias</td>
+                            <td>Una función es el único lugar que puede escribir un secreto, y <em>test_secrets.py</em> existe para mantenerlo así.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Dry run</th>
+                            <td>No envía nada y no simula un resultado</td>
+                            <td>Un archivo de test dedicado afirma que no hay marcador en stdout, ni hallazgos de ausencia, y un CSV de auditoría que deja el código de salida en blanco para comandos planeados.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Cadena de suministro</th>
+                            <td>Binarios de ProjectDiscovery verificados contra los checksums sha256 publicados del release antes de instalar</td>
+                            <td>Hecho en el propio Dockerfile, con un token de build opcional que nunca llega al log de build.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Distribución</th>
+                            <td>Solo el working tree local; sin repositorio público</td>
+                            <td>Declarado llanamente en lugar de enlazado. Una segunda copia vive en otro disco mío, que es un backup, no una publicación.</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="method">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">MÉTODO</p>
+
+                    <h2>El ciclo completo, del USB al entregable.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    El primer bloque es cómo luce una sesión. El segundo es la verificación que no
+                    necesita un objetivo, que es la única mitad que cualquiera fuera de mi red puede
+                    correr.
+                </p>
+
+            </div>
+
+            <pre class="code reveal">
+<span class="cmt"># from the stick: checks Docker is present and answering, requires Compose v2,</span>
+<span class="cmt"># builds only if the image is missing, then opens the menu</span>
+./run_kitty.sh                      <span class="cmt"># or run_kitty.bat on Windows</span>
+./run_kitty.sh --shell              <span class="cmt"># bash inside the image, for debugging</span>
+./run_kitty.sh --hostnet            <span class="cmt"># the kitty-l2 profile, network_mode: host</span>
+./run_kitty.sh --once 2 --target https://in-scope.example --dry-run
+./run_kuromi.sh --target 10.0.0.50 --dry-run
+
+<span class="cmt"># the launcher's only real protocol: 75 means "become the other product"</span>
+<span class="cmt"># inside a session, x → KITTY exits 75 → host starts kuromi on the same volume (--no-build)</span></pre>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># verification — no network, no targets, runs on a plain host Python</span>
+python -m pip install -r requirements-dev.txt
+python -m pytest tests -q
+python -m pyflakes kitty kuromi tests kitty.py kuromi.py
+python -m compileall -q kitty kuromi tests
+
+<span class="cmt"># the canonical way, inside the image (dig, nmap and httpx exist there)</span>
+docker run --rm -v "$PWD:/work" -w /work --entrypoint /bin/bash kuromi:latest -lc \
+  "/opt/kitty-venv/bin/python3 -m pytest tests -q -p no:cacheprovider"</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <p>
+                    Una sesión produce tres cosas en <em>reports/</em>: un entregable en markdown por
+                    producto, un JSON de sesión legible por máquina con los hallazgos y todo el
+                    historial de comandos, y un CSV de auditoría. El report generator no parafrasea el
+                    log; lo imprime, así que los pasos de reproducción en el entregable son las strings
+                    que realmente corrieron.
+                </p>
+
+                <p>
+                    Esos archivos son salida de engagement. Se quedan en el stick y nunca aparecen aquí —
+                    ni nombres de objetivo, ni capturas, ni request bodies de los sistemas de un cliente.
+                    Lo citable es la estructura del pipeline, que es lo que esta página describe.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band--sec band" id="limits">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LÍMITES Y RIESGO RESIDUAL</p>
+
+                    <h2>Un gate de texto es fricción, no enforcement.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Este es el caso donde los límites honestos son la parte más interesante, porque la
+                    herramienta está del lado ofensivo de la línea.
+                </p>
+
+            </div>
+
+            <div class="callout callout--warn reveal">
+
+                <h3>El gate se atraviesa tipeando</h3>
+
+                <p>
+                    Nada en KITTY verifica un documento de autorización. Requiere que un humano tipee una
+                    frase, y la frase se guarda para que un lector posterior pueda ver si siquiera fue
+                    tipeada. Eso es fricción más una pista de auditoría — no es un control contra un
+                    operador que pretende salirse de alcance. Si el requisito es enforcement, la respuesta
+                    es el modelo de autorización firmada de XAMMU, o una frontera de egreso completamente
+                    fuera de la herramienta. Prefiero decir esto antes que dejar que una captura de
+                    pantalla de un prompt implique una garantía.
+                </p>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Riesgo residual técnico</h3>
+
+                <ul>
+
+                    <li>
+                        <strong>La evasión de contenedor es el modelo de amenaza.</strong> La imagen
+                        parsea respuestas hostiles, así que un parser comprometido está dentro de un
+                        contenedor con <em>NET_RAW</em> y <em>NET_ADMIN</em>. Las mitigaciones son reales
+                        pero parciales: capacidades nombradas, sin escalada setuid, un build sin
+                        privilegios, ningún filesystem de host montado más allá de los cuatro volúmenes.
+                        No hay perfil seccomp ni rootfs de solo lectura, ambos de los cuales agregaría
+                        antes de confiarle una red desconocida.
+                    </li>
+
+                    <li>
+                        <strong>La redacción es un escáner, no una prueba.</strong> Los secretos se
+                        enmascaran en un solo punto de entrada y el reporte terminado se reescanea por
+                        formas conocidas — contraseñas, <em>user:pass@host</em>, patrones NTLM y Kerberos.
+                        Una codificación nueva de una credencial que el escáner no detecta pasa de largo.
+                        KUROMI además guarda artefactos bajo una bóveda AES-256-GCM con PBKDF2, que
+                        protege en reposo, no en el log.
+                    </li>
+
+                    <li>
+                        <strong>Una dependencia del host que no puedo controlar.</strong> Los lanzadores
+                        requieren Docker y Compose v2 — el compose file usa <em>name:</em> y el tag
+                        <em>!reset</em>, que v1 no puede parsear. En una máquina con un Docker Desktop
+                        viejo o un daemon bloqueado, el kit simplemente no arranca; el lanzador imprime la
+                        corrección en lugar de fingir.
+                    </li>
+
+                    <li>
+                        <strong>La baseline de tests tiene fecha de vencimiento.</strong> 313 passed es una
+                        corrida registrada del 2026-10-27 contra una base de Kali que se mueve. Las
+                        imágenes se reconstruyen, las herramientas cambian flags, y una suite que pasa
+                        contra una imagen rancia prueba menos de lo que parece.
+                    </li>
+
+                    <li>
+                        <strong>Nada es auditable por un desconocido.</strong> Sin repositorio público y sin
+                        archivo de licencia en el tree. Un revisor tiene mi palabra y esta descripción, que
+                        es precisamente la situación que intento diseñar fuera de mis otras herramientas.
+                    </li>
+
+                </ul>
+
+                <h3>Límites de proceso</h3>
+
+                <p>
+                    El kit registra lo que corrió; no sabe si al operador le permitían correrlo. El RoE
+                    vive en el contrato de engagement, y las líneas del log existen para que un revisor
+                    pueda cotejar las dos entre sí después. La fragmentación y los trucos de codificación
+                    pueden ser una sonda, pero un artefacto implantado o una sesión interactiva son acceso
+                    — el segundo gate existe para que nadie pueda afirmar que oprimió Enter por accidente.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="interview">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ENTREVISTA</p>
+
+                    <h2>Lo que un revisor sensato pregunta sobre un toolkit ofensivo.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Por lo general en los primeros cuatro minutos, y por lo general como prueba de si
+                    voy a sobreactuar.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q1</span>
+
+                    <h3>"¿Por qué no usar simplemente Kali?"</h3>
+
+                    <p>
+                        Porque Kali te da herramientas, no un entregable. El valor aquí es que el
+                        runner envuelve cada llamada a herramienta con una revisión de alcance del
+                        objetivo, un argv capturado, un estado de salida y una pasada de redacción,
+                        así que el reporte se escribe solo desde el mismo log. El costo es honesto:
+                        mantengo una imagen de 5.7 GB y un conjunto de wrappers que se rompen cuando
+                        upstream cambia un flag. Si todo lo que necesitas es nmap, Kali gana.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q2</span>
+
+                    <h3>"Dos productos en lugar de uno — ¿qué te reportó?"</h3>
+
+                    <p>
+                        Un límite de capacidades que una persona puede ver. Reconocimiento y perfilado
+                        son sobre todo de lectura; persistencia, C2 y trabajo con secretos mutan
+                        sistemas y crean obligaciones de limpieza. Dividirlos significa que la primera
+                        mitad cabe en una imagen chica, y la segunda mitad tiene que arrancarse
+                        deliberadamente — el handoff es un código de salida que maneja el lanzador del
+                        host, así que el límite es visible en el log en lugar de vivir en mi cabeza.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q3</span>
+
+                    <h3>"¿Cómo evitarías que un operador se salga de alcance?"</h3>
+
+                    <p>
+                        Dentro de la herramienta, no puedo, y no afirmaría lo contrario. Las capas que
+                        de verdad funcionan están fuera de ella: un alcance escrito en el contrato, una
+                        IP de origen que el cliente conoce, una regla de firewall del cliente o una VPN
+                        como único egreso, y un log de sesión que el revisor pueda confrontar contra la
+                        declaración de alcance. Dentro de la herramienta, los dos gates tipeados más el
+                        parser del objetivo hacen que un error fuera de alcance sea visible e incómodo,
+                        que es una afirmación distinta y más chica.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q4</span>
+
+                    <h3>"¿Qué pasa con los datos del cliente cuando sacas el pendrive?"</h3>
+
+                    <p>
+                        El sistema de archivos del contenedor desaparece porque cada corrida es
+                        <em>--rm</em>; lo que sobrevive es <em>reports/</em> y, en KUROMI,
+                        <em>payloads/</em>, que se quedan en el stick bajo los términos de retención de
+                        ese engagement. Las credenciales se enmascaran en el punto en que entran al log
+                        en lugar de limpiarse después, y los artefactos que hay que conservar van a una
+                        bóveda cifrada. No es un borrado seguro — el stick en sí es el control, y
+                        perderlo es el riesgo.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q5</span>
+
+                    <h3>"¿Por qué esto no está publicado?"</h3>
+
+                    <p>
+                        Porque el working tree guarda salida de engagement, y no estoy dispuesto a
+                        ordenar eso bajo presión de tiempo y arrepentirme después. La versión barata —
+                        subir el código y esperar que el directorio reports hubiera sido ignorado — es
+                        exactamente el error que este proyecto existe para evitar. Lo que puedo ofrecer
+                        es una demostración en vivo sobre un objetivo de lab, o la suite de tests
+                        corrida delante de ti.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">Dónde encaja esto</p>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>Antes de ella</h4>
+                    <p>Mapeo de superficie pública y el alcance escrito: sin una declaración de alcance firmada, nada de este kit debe apuntarse a un host.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Junto a ella</h4>
+                    <p>XAMMU produce el perfil medido del perímetro; el módulo WAF de KITTY es la versión interactiva, en sesión, de la misma pregunta.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Después de ella</h4>
+                    <p>Reporte y seguimiento de remediación, la misma forma que las auditorías de cliente entregadas — hallazgos con el comando que los produjo.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>No publicado</h4>
+                    <p>No existe enlace de repositorio para este. Pregunta, y en su lugar correré la suite de tests y una sesión dry-run sobre un objetivo de lab.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--sec">SIGUIENTE PASO</p>
+
+            <h2>Pídeme que corra una sesión de prueba.</h2>
+
+            <p>
+                Sin objetivo de cliente involucrado: un host de lab, el lanzador desde un stick, el gate
+                tipeado, un módulo que construye su comando, y el reporte que sale con el argv exacto
+                dentro. Luego te mostraré los ocho tests que se saltan en Windows y por qué.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item" href="../../security-es.html">
+                    <span class="social-label"><b>Todos los expedientes</b><span>security-es.html — seis casos, una página</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../cases/xavius/index-es.html">
+                    <span class="social-label"><b>Caso relacionado</b><span>XAvius — donde el enforcement está en el código</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../index-es.html">
+                    <span class="social-label"><b>Inicio</b><span>Track de juegos y el resto</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Escríbeme</a>
+
+                <a href="../../security-es.html" class="button button-secondary">Volver a los casos de seguridad</a>
+
+                <a href="./index.html" class="button button-secondary" lang="en">Versión en inglés</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="../../games-es.html">Juegos</a>
+            <a href="../../security-es.html">Seguridad</a>
+            <a href="../../writing-es.html">Artículos</a>
+            <a href="../../about-es.html">Acerca de</a>
+            <a href="../../security.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../../js/main.js"></script>
+
+</body>
+</html>

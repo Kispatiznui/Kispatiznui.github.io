@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Writing — design post-mortems and security method notes | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Notes by Luis Felipe Martínez on game design and security engineering: turn clocks and containment economies, evidence a reviewer can re-run, authorisation enforced in code, reading a grid to a screen reader, and shipping browser games as Windows installers.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Writing — design post-mortems and security method notes">
+    <meta property="og:description" content="What the builds taught me, written down with the numbers.">
+
+    <link rel="alternate" hreflang="es" href="writing-es.html">
+    <link rel="alternate" hreflang="en" href="writing.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="index.html"    class="nav-link">Home</a>
+            <a href="games.html"    class="nav-link">Games</a>
+            <a href="security.html" class="nav-link nav-link--sec">Security</a>
+            <a href="writing.html"  class="nav-link active" aria-current="page">Writing</a>
+            <a href="about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="writing.html" aria-current="true" lang="en">EN</a>
+                <a href="writing-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero">
+
+        <div class="container">
+
+            <p class="eyebrow">WRITING</p>
+
+            <h1>
+                Notes from
+                <br>
+                <span>the builds.</span>
+            </h1>
+
+            <p class="page-intro">
+                Five pieces, split evenly between the two tracks. Each one starts from a decision
+                I actually made in code and ends with what it cost. No theory I have not had to
+                defend at a keyboard.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--game">3 game design</span>
+                <span class="chip chip--sec">2 security method</span>
+                <span class="chip chip--muted">8–11 min each</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Game design</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Post-mortem</span>
+                            <span class="chip chip--muted">KISPAT: DEAD SPACE</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/containment-loop.html">
+                                Designing a turn clock that punishes standing still
+                            </a>
+                        </h3>
+
+                        <p>
+                            The shaft collapses a row every two turns and every move costs one
+                            oxygen. That single pair of constraints decided the economy, the
+                            tutorial order and three mechanics I cut. Written down with the numbers
+                            from the design audit.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>Turn economy</span>
+                            <span>Difficulty pacing</span>
+                            <span>Progressive disclosure</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>9 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                        <dt>Project</dt>
+                        <dd><a class="project-link" href="games.html#dead-space">DEAD SPACE v1.3.2</a></dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Accessibility</span>
+                            <span class="chip chip--muted">Systems design</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/screen-reader-grid.html">
+                                Reading a 10-column grid to a screen reader
+                            </a>
+                        </h3>
+
+                        <p>
+                            A spatial puzzle is the worst case for non-visual play. The cheapest
+                            useful answer turned out to be a spec: if the state cannot be read
+                            aloud in a sensible order, the state model is not finished.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>a11y subsystem</span>
+                            <span>State model</span>
+                            <span>Announcement order</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>8 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                        <dt>Project</dt>
+                        <dd><a class="project-link" href="games.html#dead-space">DEAD SPACE v1.3.2</a></dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Engineering</span>
+                            <span class="chip chip--muted">Shipping</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/ship-the-installer.html">
+                                Shipping a browser game as a Windows installer
+                            </a>
+                        </h3>
+
+                        <p>
+                            Electron, NSIS, a Go-written installer, seven languages and a hash
+                            manifest — plus why I ship both a web build and a native one, and what
+                            each of them hides from me.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>Electron 39</span>
+                            <span>electron-builder</span>
+                            <span>itch.io</span>
+                            <span>i18n</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>10 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                        <dt>Project</dt>
+                        <dd><a class="project-link" href="games.html#swarm-below">THE SWARM BELOW 1.0</a></dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+
+            <p class="rule rule--sec reveal" style="margin-top:3rem">Security method</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Method</span>
+                            <span class="chip chip--muted">XAMMU</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/evidence-you-can-re-run.html">
+                                Evidence someone else can re-run
+                            </a>
+                        </h3>
+
+                        <p>
+                            A finding that cannot be reproduced is an opinion. How a signed
+                            manifest, an append-only chain and printed denominators turn a scan
+                            into something a stranger can check — and why a perfect score against
+                            your own fixture proves less than it looks like.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>Ed25519</span>
+                            <span>SHA-256 chain</span>
+                            <span>SARIF</span>
+                            <span>Confusion matrices</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>11 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                        <dt>Project</dt>
+                        <dd><a class="project-link" href="cases/xammu/index.html">CASE-01 XAMMU</a></dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Control plane</span>
+                            <span class="chip chip--muted">XAvius</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/authorisation-as-code.html">
+                                Authorisation as code, not as a promise
+                            </a>
+                        </h3>
+
+                        <p>
+                            Rules of engagement written in prose get ignored under deadline
+                            pressure. Notes on enforcing them in the tool path: CIDR and domain
+                            allowlists, time windows, per-target rate limits, and a ledger that
+                            records every refusal as loudly as every success.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>OAuth 2.1 · RS256</span>
+                            <span>Policy kernel</span>
+                            <span>Egress guard</span>
+                            <span>Audit ledger</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>10 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                        <dt>Project</dt>
+                        <dd><a class="project-link" href="cases/xavius/index.html">CASE-04 XAvius</a></dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         FORTHCOMING
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label">NOT WRITTEN YET</p>
+
+                    <h2>Queued, honestly.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    These are the pieces I owe the work. I would rather list them than quietly
+                    drop them.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">NEXT</span>
+
+                    <h3>What 923 unit tests caught and what they missed</h3>
+
+                    <p>
+                        A census of the bugs that survived the suite in DEAD SPACE, and the two
+                        classes of defect a deterministic turn model cannot see.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">NEXT</span>
+
+                    <h3>Localising seven languages without a translator on staff</h3>
+
+                    <p>
+                        The registry, the canon guard and the string-length failures — including
+                        the layout that broke first and why it was Portuguese.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">NEXT</span>
+
+                    <h3>Reading a WAF's mind, one inert request at a time</h3>
+
+                    <p>
+                        The hypothesis-and-attribution loop inside XAMMU, written against a real
+                        authorised target once the external review is done.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label">FEEDBACK WELCOME</p>
+
+            <h2>Tell me where the reasoning is thin.</h2>
+
+            <p>
+                These notes exist to be argued with. If a conclusion does not follow from the
+                evidence I quoted, I want to hear it — that is how the next version gets better.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">Email me</a>
+
+                <a href="games.html" class="button button-secondary">Games track</a>
+
+                <a href="security.html" class="button button-secondary">Security track</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="games.html">Games</a>
+            <a href="security.html">Security</a>
+            <a href="writing.html">Writing</a>
+            <a href="about.html">About</a>
+            <a href="writing-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="js/main.js"></script>
+
+</body>
+</html>

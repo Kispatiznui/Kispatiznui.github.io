@@ -1,58 +1,68 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-```
-<meta
-    name="description"
-    content="About Luis Felipe Martínez (Kispat), Game Designer and Software Developer."
->
+    <title>About — Luis Felipe Martínez, game design and security engineering</title>
 
-<title>About | Luis Felipe Martínez</title>
+    <meta
+        name="description"
+        content="Who is behind Kispat: Luis Felipe Martínez, based in Chía, Colombia. Self-directed game developer and security engineer with two shipped titles, five authored security tools, a live audit practice and 1100+ automated tests.">
 
-<link rel="stylesheet" href="css/style.css">
-```
+    <meta name="author" content="Luis Felipe Martínez">
 
+    <meta property="og:type" content="profile">
+    <meta property="og:title" content="About — Luis Felipe Martínez">
+    <meta property="og:description" content="Game design and security engineering from Chía, Colombia.">
+
+    <link rel="alternate" hreflang="es" href="about-es.html">
+    <link rel="alternate" hreflang="en" href="about.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
 
-```
+<a class="skip-link" href="#main">Skip to content</a>
+
 <div class="cursor-glow" aria-hidden="true"></div>
+
 
 <header class="site-header">
 
     <div class="container nav-container">
 
-        <a href="index.html" class="logo">
-            KISPAT
-        </a>
+        <a href="index.html" class="logo">Kispat</a>
 
         <button
             class="menu-toggle"
             type="button"
             aria-label="Open navigation"
             aria-expanded="false"
-        >
-            Menu
-        </button>
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
 
         <nav class="navigation" aria-label="Main navigation">
 
-            <a href="index.html" class="nav-link">
-                Home
-            </a>
+            <a href="index.html"    class="nav-link">Home</a>
+            <a href="games.html"    class="nav-link">Games</a>
+            <a href="security.html" class="nav-link nav-link--sec">Security</a>
+            <a href="writing.html"  class="nav-link">Writing</a>
+            <a href="about.html"    class="nav-link active" aria-current="page">About</a>
 
-            <a href="projects.html" class="nav-link">
-                Projects
-            </a>
-
-            <a href="about.html" class="nav-link active">
-                About
-            </a>
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="about.html" aria-current="true" lang="en">EN</a>
+                <a href="about-es.html" lang="es">ES</a>
+            </span>
 
         </nav>
 
@@ -61,76 +71,140 @@
 </header>
 
 
-<main>
+<main id="main">
 
     <section class="page-hero">
 
-        <div class="container reveal">
+        <div class="container">
 
-            <p class="section-label">
-                ABOUT
-            </p>
+            <p class="eyebrow">ABOUT</p>
 
             <h1>
-                Building
+                Luis Felipe
                 <br>
-                through projects.
+                <span>Martínez</span>
             </h1>
 
             <p class="page-intro">
-                I am Luis Felipe Martínez, known online as Kispat.
-                I work across game design, software development,
-                automation and experimental AI systems.
+                I live in Chía, Cundinamarca, and work across two things that reward the same
+                habit: build the system, then find out honestly what it does. Games teach me the
+                feedback loop; security teaches me the audit trail. I am looking for a first
+                full-time role — game design and gameplay programming, or security engineering.
             </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip">Chía, Cundinamarca · Colombia</span>
+                <span class="chip">Bogotá on-site · hybrid · remote</span>
+                <span class="chip chip--ok">Immediate availability</span>
+                <span class="chip chip--muted">Spanish native · English conversational + technical</span>
+
+            </div>
 
         </div>
 
     </section>
 
 
-    <section class="profile-section">
+    <!-- =================================================
+         PROFILE + FACTS
+    ================================================== -->
+
+    <section class="band">
 
         <div class="container about-grid">
 
-            <div class="reveal">
+            <div class="prose reveal">
 
-                <p class="section-label">
-                    01 · APPROACH
+                <p class="lead">
+                    I did not take a linear route into either field. Both of them I learned by
+                    building something that had to work, failing it in public to myself, and
+                    writing down what actually happened.
                 </p>
 
-                <h2>
-                    Learn.
-                    <br>
-                    Build.
-                    <br>
-                    Test.
-                </h2>
+                <p>
+                    The games side started with a question I still cannot answer to my own
+                    satisfaction: why does a mechanic feel fair? A puzzle that collapses a row
+                    every two turns is a laboratory for that. You can watch a player be angry at a
+                    rule they should have seen coming, and decide whether that anger is a lesson or
+                    a theft.
+                </p>
+
+                <p>
+                    The security side started from the opposite problem. A tool that finds
+                    something is easy to write; a tool that can prove what it found, and refuse to
+                    act outside a written scope, is the interesting one. Most of what I have built
+                    since is about that refusal path — the moment the software says no.
+                </p>
+
+                <p>
+                    I run an independent audit practice under the name Izkuna, which is also where
+                    I test my own method: the platform is in production, I audited it myself, and
+                    the control matrix that came out of it still lists findings I have not fixed.
+                    Publishing that is uncomfortable and useful in equal measure.
+                </p>
+
+                <blockquote>
+                    If a claim on this site cannot be opened on my machine in about ninety seconds,
+                    it does not belong on this site.
+                </blockquote>
 
             </div>
 
+            <div class="reveal">
 
-            <div class="profile-text reveal">
+                <p class="rule rule--sec">Facts</p>
 
-                <p>
-                    My development path has been strongly
-                    project-driven. Instead of limiting myself
-                    to one technology, I learn what a problem
-                    requires and turn that knowledge into a
-                    working system.
-                </p>
+                <dl class="metric-row">
 
-                <p>
-                    That has led me from games and interactive
-                    experiences into Python software, backend
-                    development, automation, web scraping,
-                    data tools and experimental artificial
-                    intelligence.
-                </p>
+                    <div class="metric">
+                        <dt>Based</dt>
+                        <dd>Chía<small>Cundinamarca, CO</small></dd>
+                    </div>
 
-                <p>
-                    I care about the distance between an idea
-                    and something people can actually run,
-                    test and understand.
+                    <div class="metric">
+                        <dt>Titles shipped</dt>
+                        <dd>2<small>Windows + web builds</small></dd>
+                    </div>
+
+                    <div class="metric">
+                        <dt>Tools authored</dt>
+                        <dd>5<small>Go, Python, Docker</small></dd>
+                    </div>
+
+                    <div class="metric">
+                        <dt>Tests</dt>
+                        <dd>1100+<small>unit + e2e, across projects</small></dd>
+                    </div>
+
+                    <div class="metric">
+                        <dt>Dated audits</dt>
+                        <dd>4<small>against my own platform</small></dd>
+                    </div>
+
+                    <div class="metric">
+                        <dt>Formal training</dt>
+                        <dd>In progress<small>software development programme</small></dd>
+                    </div>
+
+                </dl>
+
+                <div class="callout" style="margin-top:1.4rem">
+
+                    <h3>Certifications</h3>
+
+                    <p>
+                        None yet. eJPT is in preparation and OSCP is in progress. I would rather
+                        leave that plainly stated than imply a badge I do not hold.
+                    </p>
+
+                </div>
+
+                <p class="footnote" style="margin-top:1.2rem">
+                    One-page CV in English and Spanish:
+                    <a class="text-link" style="margin-left:.4rem" href="cv-luis-martinez-en.html"><span>EN</span></a>
+                    ·
+                    <a class="text-link" href="cv-luis-martinez-es.html"><span>ES</span></a>
                 </p>
 
             </div>
@@ -140,7 +214,11 @@
     </section>
 
 
-    <section class="selected-section">
+    <!-- =================================================
+         TIMELINE
+    ================================================== -->
+
+    <section class="band--raise band">
 
         <div class="container">
 
@@ -148,106 +226,270 @@
 
                 <div>
 
-                    <p class="section-label">
-                        02 · TOOLKIT
-                    </p>
+                    <p class="section-label">TRAJECTORY</p>
 
-                    <h2>
-                        Technologies
-                        <br>
-                        I use.
-                    </h2>
+                    <h2>2026, in the order it happened.</h2>
 
                 </div>
+
+                <p class="section-intro">
+                    Dates below are the last real commit, build or document date in each project —
+                    not a rounded résumé timeline.
+                </p>
 
             </div>
 
+            <div class="timeline reveal">
 
-            <div class="toolkit-grid">
+                <article class="timeline-item">
 
-                <div class="toolkit-item reveal">
-                    <span>01</span>
+                    <time>Q3 2026</time>
 
-                    <h3>
-                        Python
-                    </h3>
+                    <h3>The Swarm Below, from alpha to a rebrand</h3>
 
                     <p>
-                        Backend, automation, data processing
-                        and experimental systems.
+                        Wave combat, bosses and an ability bar built in vanilla JavaScript with a
+                        WebGL layer. Alpha 1.2 committed in September; the 1.0 build ships 72 files
+                        under a SHA-256 manifest, in seven languages.
                     </p>
-                </div>
 
+                </article>
 
-                <div class="toolkit-item reveal">
-                    <span>02</span>
+                <article class="timeline-item timeline-item--game">
 
-                    <h3>
-                        JavaScript
-                    </h3>
+                    <time>October 2026</time>
+
+                    <h3>Shipping, not just building</h3>
 
                     <p>
-                        Browser applications, interactive
-                        experiences and game systems.
+                        A published itch.io build, a landing page with its own GitHub Pages
+                        deployment, an Electron installer, and a Go-written Windows installer for
+                        the same game. Also: SSH-Trap honeypot lab, KITTY and KUROMI container
+                        kits, AI Web Intelligence contracts and SSRF tests.
                     </p>
-                </div>
 
+                </article>
 
-                <div class="toolkit-item reveal">
-                    <span>03</span>
+                <article class="timeline-item">
 
-                    <h3>
-                        Web
-                    </h3>
+                    <time>November 2026</time>
+
+                    <h3>DEAD SPACE v1.3.2 and XAMMU v1.0.0</h3>
 
                     <p>
-                        HTML, CSS, Flask, REST APIs and
-                        browser-based tools.
+                        The containment puzzle reaches 172 source files, 923 unit tests and 151
+                        Playwright specs across four installers. XAMMU publishes its first signed
+                        effectiveness runs. KATPU ships an Android build through EAS.
                     </p>
-                </div>
 
+                </article>
 
-                <div class="toolkit-item reveal">
-                    <span>04</span>
+                <article class="timeline-item timeline-item--game">
 
-                    <h3>
-                        Game Development
-                    </h3>
+                    <time>Now</time>
+
+                    <h3>Ecos del Pueblo, and the search for a team</h3>
 
                     <p>
-                        Gameplay systems, prototypes,
-                        design and interactive worlds.
+                        A Godot 4.4 narrative puzzle with fifteen design documents and its own test
+                        folder — written, not yet opened in the editor. That gap is exactly why I
+                        want to be somewhere with other engineers in the room.
                     </p>
-                </div>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
 
 
-                <div class="toolkit-item reveal">
-                    <span>05</span>
+    <!-- =================================================
+         CAPABILITIES
+    ================================================== -->
 
-                    <h3>
-                        Automation
-                    </h3>
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Capabilities</p>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>Game design</h3>
 
                     <p>
-                        Scraping, file processing, task
-                        execution and workflow tools.
+                        Constraint-led mechanics, encounter and difficulty pacing, economy of
+                        attention, failure-state design, balance in CSV data files, localisation
+                        architecture, accessibility as a state-model requirement.
                     </p>
-                </div>
 
+                </article>
 
-                <div class="toolkit-item reveal">
-                    <span>06</span>
+                <article class="capability-item">
 
-                    <h3>
-                        AI Research
-                    </h3>
+                    <span class="capability-number">02</span>
+
+                    <h3>Gameplay programming</h3>
 
                     <p>
-                        Semantic systems, agents and
-                        experimental computational
-                        architectures.
+                        JavaScript and TypeScript, three.js and raw WebGL, Godot 4 with typed
+                        GDScript, React Native for consumer apps. Input maps, state machines, save
+                        systems, deterministic turn logic.
                     </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>Security engineering</h3>
+
+                    <p>
+                        Web application assessment against OWASP Top 10 and WSTG, public-surface
+                        analysis, header and TLS review, authentication and session review,
+                        detection content from honeypot telemetry, behaviour profiling of
+                        perimeters.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>Software engineering</h3>
+
+                    <p>
+                        Python (FastAPI, Pydantic, SQLAlchemy, Alembic), Go, SQL, REST APIs, Docker
+                        and Compose, GitHub Actions, Electron packaging, NSIS installers.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">05</span>
+
+                    <h3>Testing and verification</h3>
+
+                    <p>
+                        pytest, Playwright end-to-end against real builds, Go test suites,
+                        jest-expo, ruff and ESLint gates, pip-audit and npm audit in CI. Tests as
+                        the cheapest way to find out whether a rule still means what I think it
+                        means.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">06</span>
+
+                    <h3>Reporting and documentation</h3>
+
+                    <p>
+                        A bilingual EN/ES report template, control matrices with open items left
+                        visible, reproducible commands attached to every finding, methodology
+                        documents written before the tool ships.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         LIMITS
+    ================================================== -->
+
+    <section class="band--sec band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label">WHAT I DO NOT HAVE</p>
+
+                    <h2>The gaps, stated before you find them.</h2>
+
                 </div>
+
+                <p class="section-intro">
+                    A portfolio that hides its limits is a portfolio that has not been read closely
+                    enough yet. These are mine, today.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">GAP</span>
+
+                    <h3>No team experience</h3>
+
+                    <p>
+                        Everything here is solo. I have never worked inside a studio or a security
+                        team, never reviewed someone else's pull request under a deadline, and
+                        never had my design questioned by a producer. That is the main thing I am
+                        looking for.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">GAP</span>
+
+                    <h3>Unverified runtime for one title</h3>
+
+                    <p>
+                        Ecos del Pueblo was written against Godot 4.4 without ever opening the
+                        editor. The scripts and scenes exist; nothing has been proven to run. I
+                        label it as such instead of counting it as a shipped game.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">GAP</span>
+
+                    <h3>Two tools never pushed</h3>
+
+                    <p>
+                        XAvius and SSH-Trap are local only, so I describe them and cannot link a
+                        repository. DEAD SPACE has no git history and no licence file either.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">GAP</span>
+
+                    <h3>No certifications, no CVEs</h3>
+
+                    <p>
+                        eJPT in preparation, OSCP in progress, nothing awarded. No published
+                        vulnerabilities. My evidence is code, tests and delivered reports.
+                    </p>
+
+                </article>
 
             </div>
 
@@ -260,42 +502,25 @@
 
         <div class="container contact-content reveal">
 
-            <p class="section-label">
-                03 · CONNECT
-            </p>
+            <p class="section-label">CONTACT</p>
 
-            <h2>
-                Have a problem
-                <br>
-                worth building?
-            </h2>
+            <h2>Talk to me directly.</h2>
 
             <p>
-                For development, technical collaboration
-                or project opportunities, get in touch.
+                Email is the fastest way to reach me and I answer it myself. If you want a
+                walkthrough of a build, a tool or a report, say which one and I will screen-share
+                it running.
             </p>
 
-            <div class="contact-links">
+            <div class="button-row">
 
-                <a href="mailto:martinezbluisf@gmail.com">
-                    Email
-                </a>
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">martinezbluisf@gmail.com</a>
 
-                <a
-                    href="https://github.com/Kispatiznui"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    GitHub
-                </a>
+                <a href="https://github.com/Kispatiznui" class="button button-secondary" target="_blank" rel="noopener noreferrer">GitHub</a>
 
-                <a
-                    href="https://www.linkedin.com/in/luis-felipe-martinez-637605316"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    LinkedIn
-                </a>
+                <a href="https://x.com/Kispatdreams" class="button button-secondary" target="_blank" rel="noopener noreferrer">X</a>
+
+                <a href="https://www.linkedin.com/in/luis-felipe-martinez-637605316" class="button button-secondary" target="_blank" rel="noopener noreferrer">LinkedIn</a>
 
             </div>
 
@@ -310,14 +535,17 @@
 
     <div class="container footer-content">
 
-        <p>
-            © <span id="year"></span>
-            Luis Felipe Martínez
-        </p>
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
 
-        <p>
-            Kispat · Games · Software · Research
-        </p>
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="games.html">Games</a>
+            <a href="security.html">Security</a>
+            <a href="writing.html">Writing</a>
+            <a href="about.html">About</a>
+            <a href="about-es.html" lang="es">Español</a>
+
+        </nav>
 
     </div>
 
@@ -325,7 +553,6 @@
 
 
 <script src="js/main.js"></script>
-```
 
 </body>
 </html>

@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SSH-Trap — honeypot telemetry pipeline, case file | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Case file for SSH-Trap: a Cowrie honeypot behind Docker Compose, a Python pipeline that tails its JSON log, throttled multi-source enrichment of source addresses, an append-friendly SQLite WAL store with a 90-day retention window, and a Rich live dashboard. Built and measured locally, never deployed to a live network.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="SSH-Trap — a detection question I could only answer by building the sensor">
+    <meta property="og:description" content="2,992 lines of pipeline, 1,125 lines of tests, 70 passing cases, 71% coverage, one synthetic log. A laboratory, labelled as one.">
+
+    <link rel="alternate" hreflang="es" href="./index-es.html">
+    <link rel="alternate" hreflang="en" href="./index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../../index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="../../index.html"    class="nav-link">Home</a>
+            <a href="../../games.html"    class="nav-link">Games</a>
+            <a href="../../security.html" class="nav-link nav-link--sec active" aria-current="page">Security</a>
+            <a href="../../writing.html"  class="nav-link">Writing</a>
+            <a href="../../about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="./index.html" aria-current="true" lang="en">EN</a>
+                <a href="./index-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">CASE-05 · PYTHON 3.10+ · DOCKER · DEFENSIVE MEASUREMENT</p>
+
+            <h1>
+                SSH-Trap —
+                <br>
+                <span>a sensor, a queue, a cache, and a terminal that draws it.</span>
+            </h1>
+
+            <p class="page-intro">
+                Cowrie runs in a container and writes JSON events. Everything after that is mine: a
+                tailing parser that normalises ten event types and survives a malformed line, a
+                bounded queue with two enrichment workers, per-provider throttling with a 429 penalty
+                box, a SQLite WAL store with a 90-day retention window and a prune that keeps the
+                aggregates, and a live dashboard. It has never been pointed at a live network — the
+                numbers below come from a synthetic log and a test suite, and that distinction is the
+                whole point of writing it down.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">Python ≥3.10 · requests · rich</span>
+                <span class="chip chip--sec">Cowrie via Docker Compose</span>
+                <span class="chip chip--sec">SQLite WAL · 5 tables</span>
+                <span class="chip chip--ok">MIT · LICENSE present</span>
+                <span class="chip chip--warn">Never deployed on a live network</span>
+                <span class="chip chip--muted">Local tree · no git repository</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <p class="rule rule--sec reveal">Contents</p>
+
+            <nav class="toc reveal" aria-label="Case sections">
+
+                <a href="#problem">01 — The question I wanted to answer</a>
+                <a href="#is-and-is-not">02 — What it is, and what it is not</a>
+                <a href="#architecture">03 — Architecture and repository layout</a>
+                <a href="#facts">04 — Measured facts</a>
+                <a href="#method">05 — Method and how to reproduce</a>
+                <a href="#limits">06 — Limits and residual risk</a>
+                <a href="#interview">07 — Interview questions this invites</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="problem">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">THE QUESTION</p>
+
+                    <h2>I had spent months on the attacking side of an SSH brute force. I did not know what it looked like from the log.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Not "can I build a honeypot" — Cowrie already exists and is better than anything
+                    I would write. The interesting part is everything after the sensor: what a
+                    defender does with an event stream that is machine-readable, rate-limited by
+                    third-party APIs, and full of personal data they are legally holding.
+                </p>
+
+            </div>
+
+            <div class="prose reveal">
+
+                <p>
+                    Three questions drove the design, and each of them has an answer you can check in
+                    the code rather than in a slide.
+                </p>
+
+                <p>
+                    <em>One: what does an attack look like in the first ninety seconds?</em> Not in a
+                    blog post about a botnet — in a file. The parser normalises connect, params,
+                    client version, login success and failure, command input and failure, downloads
+                    and close into one event shape, so the same query answers "is this a credential
+                    spray or a single stubborn script" without special-casing Cowrie's vocabulary.
+                </p>
+
+                <p>
+                    <em>Two: how do you enrich a stream when your data sources have rate limits and
+                    outages?</em> The naive implementation blocks the tail on an HTTP call, falls
+                    over on a 429, and makes 250 identical calls for a botnet that repeats itself.
+                    The answer here is a bounded queue, two worker threads, a per-provider minimum
+                    interval, a penalty box, TTL caches, and single-flight de-duplication. That is the
+                    engineering I actually wanted to learn.
+                </p>
+
+                <p>
+                    <em>Three: what am I allowed to keep?</em> Source addresses are personal data
+                    under GDPR. A pipeline that stores them forever, ships them to three third
+                    parties over plain HTTP, and never deletes anything is a liability with a nice
+                    dashboard. So the store has a retention default of 90 days, a prune that keeps
+                    aggregates, a switch that skips private ranges, and a documented offline mode.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="is-and-is-not">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">SCOPE OF THE TOOL</p>
+
+                    <h2>A laboratory pipeline. Not a deployed sensor, and not a threat-intel product.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Four cards, because the misreadings of this project are predictable and I would
+                    rather close them here than correct them in an interview.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>What it is: the part after the honeypot</h3>
+
+                    <p>
+                        Cowrie is the sensor and I did not write it. What I wrote is the ingestion
+                        path: an incremental reader that tracks a byte offset, normalises ten event
+                        names and drops two noise types, skips a line that is not JSON instead of
+                        dying on it, and hands bounded batches to a queue. Plus the storage, the
+                        throttled enrichment client, the cached profiles, the aggregate tables and
+                        the terminal UI that reads them at four frames a second.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>What it is: an honest pipeline under external limits</h3>
+
+                    <p>
+                        Two worker threads against a free-tier 45 req/min cap, a 1.5-second minimum
+                        interval for geolocation and 1.3 for the abuse provider, exponential backoff
+                        with jitter on a 1.7 base, a retry budget of three, an eight-second HTTP
+                        timeout, and a penalty box that honours a
+                        <em>Retry-After</em> header instead of hammering. Cached geolocation lives 24
+                        hours, threat intel six. A botnet that hits me five hundred times costs me
+                        one API call, not five hundred.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>What this is NOT</h3>
+
+                    <p>
+                        It is not a deployed detection capability. It has never run against live
+                        internet traffic: the numbers in the next section come from a 28-line
+                        synthetic fixture and from unit tests with a fake HTTP session. It is not a
+                        replacement for a SIEM, has no alerting, no user management, no persistence
+                        guarantee beyond one node, no correlation with anything outside its own
+                        database, and no defensive action — it never blocks, never notifies, never
+                        talks to a firewall. Calling this "a SOC tool" would be marketing, not
+                        description.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>What the scores mean, and do not mean</h3>
+
+                    <p>
+                        The threat score is a weighted blend of a third-party confidence value,
+                        a square-rooted report count, reporter diversity, and a VirusTotal ratio,
+                        with a floor of 70 for addresses categorised as botnet, malware or scanner.
+                        It is a ranking heuristic I tuned against a documented threshold table, not a
+                        measurement of anything about the address itself. Two providers agreeing is
+                        not proof; one provider being wrong makes this wrong.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="architecture">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ARCHITECTURE</p>
+
+                    <h2>One thread reads a file. Two threads make HTTP calls. One database absorbs both.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    The threading model is deliberately boring, because a pipeline that has to run on
+                    a laptop next to a honeypot should not have clever concurrency in it. Drawn by
+                    hand from <em>ARCHITECTURE.md</em> and the code, not from a marketing diagram.
+                </p>
+
+            </div>
+
+            <div class="media-card media-card--sec reveal" style="margin-top:1.6rem">
+
+                <div class="card-media card-media--none">
+
+                    <svg viewBox="0 0 400 150" role="img" aria-label="Diagram: a Cowrie container on a honeynet bridge writes JSON events to a mounted log file; the tailer tracks a byte offset and pushes to a bounded queue of 5000; two enrichment workers call three throttled providers; results land in a SQLite WAL database with five tables; the Rich dashboard reads that database and a retention prune deletes old raw events while keeping aggregates.">
+                        <style>
+                            .bx{fill:none;stroke:#23282c}
+                            .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                            .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                            .hl{fill:#8cc6e8}
+                            .no{stroke:#b3271e;stroke-width:1;fill:none}
+                        </style>
+                        <rect class="bx" x="6" y="18" width="94" height="42"/>
+                        <text class="tx hl" x="13" y="34">cowrie · docker</text>
+                        <text class="tx" x="13" y="46">2222→22 · honeynet</text>
+                        <text class="tx" x="13" y="56">1.0 cpu · 768M</text>
+                        <path class="ln" d="M53 60v14"/>
+                        <rect class="bx" x="6" y="74" width="94" height="30"/>
+                        <text class="tx" x="13" y="90">logs/cowrie.json</text>
+                        <text class="tx hl" x="13" y="100">byte offset</text>
+                        <path class="ln" d="M100 89h18"/>
+                        <rect class="bx" x="118" y="70" width="66" height="38"/>
+                        <text class="tx hl" x="125" y="86">tailer</text>
+                        <text class="tx" x="125" y="98">0.4s poll</text>
+                        <path class="ln" d="M184 89h16"/>
+                        <rect class="bx" x="200" y="70" width="58" height="38"/>
+                        <text class="tx hl" x="207" y="86">queue</text>
+                        <text class="tx" x="207" y="98">max 5000</text>
+                        <path class="ln" d="M229 70V52"/>
+                        <rect class="bx" x="192" y="18" width="74" height="34"/>
+                        <text class="tx hl" x="199" y="34">2 workers</text>
+                        <text class="tx" x="199" y="45">batch 25 / 0.25s</text>
+                        <path class="ln" d="M266 35h18"/>
+                        <rect class="bx" x="284" y="12" width="110" height="46"/>
+                        <text class="tx hl" x="291" y="28">providers</text>
+                        <text class="tx" x="291" y="40">ip-api 1.5s · abuse 1.3s</text>
+                        <text class="tx" x="291" y="51">vt 2.0s · 429 penalty</text>
+                        <path class="ln" d="M229 52v18"/>
+                        <path class="ln" d="M229 108V96"/>
+                        <rect class="bx" x="150" y="108" width="150" height="34"/>
+                        <text class="tx hl" x="157" y="124">sqlite · WAL</text>
+                        <text class="tx" x="157" y="136">events · ip_profiles · ip_stats · creds · meta</text>
+                        <path class="ln" d="M300 125h18"/>
+                        <rect class="bx" x="318" y="108" width="76" height="34"/>
+                        <text class="tx hl" x="325" y="124">rich live</text>
+                        <text class="tx" x="325" y="136">4 fps · 14 rows</text>
+                        <path class="no" d="M150 125h-30"/>
+                        <text class="tx" x="98" y="122">prune: events &gt; 90 d</text>
+                        <text class="tx hl" x="98" y="133">aggregates kept</text>
+                    </svg>
+
+                    <span class="card-flag card-flag--sec">Nothing here blocks the tail: the queue is the shock absorber</span>
+
+                </div>
+
+            </div>
+
+            <p class="rule rule--sec reveal" style="margin-top:2.4rem">Repository layout</p>
+
+            <pre class="file-tree reveal">
+SSH-Trap/
+├── <b>sshtrap/</b>                   9 files · 2,992 lines
+│   ├── <b>log_parser.py</b>         411 lines · normalise, skip garbage, extract IP/creds/command
+│   ├── <b>pipeline.py</b>           267 lines · tail loop, bounded queue, 2 workers, batched flush
+│   ├── <b>threat_intel.py</b>       477 lines · 3 providers, RateLimiter, TTL cache, single-flight
+│   ├── <b>database.py</b>           655 lines · schema v1, WAL, aggregates, retention prune
+│   ├── <b>dashboard.py</b>          409 lines · Rich Live, alternate screen, colour-coded bands
+│   ├── <b>cli.py</b>                496 lines · run · backfill · stats · top · show-ip · export · check · reset
+│   ├── <b>config.py</b>             256 lines · frozen dataclasses, env coercion, log discovery
+│   └── __main__.py · __init__.py
+├── <b>tests/</b>                    5 files + conftest · 1,125 lines
+│   └── fixtures/cowrie_sample.json   28 lines, one of which is deliberately not JSON
+├── main.py                    20-line shim for make targets
+├── docker-compose.yml         cowrie/cowrie:latest · 2222:22 · honeynet bridge
+├── Makefile                   venv install lint typecheck test coverage up down check dashboard backfill
+├── pyproject.toml             ≥3.10 · ruff · mypy strict · pytest --strict-markers
+├── <b>SECURITY.md</b>               193 lines · isolation checklist, data handling, abuse reporting
+├── <b>ARCHITECTURE.md</b>           260 lines · component choices and the reasons for them
+├── README.md                  473 lines · quickstart, CLI reference, recorded quality status
+├── LICENSE                    MIT
+└── .env.example               17 keys · data/ and logs/*.json are in .gitignore — out/ is not
+</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Why SQLite in WAL mode, and nothing else</h3>
+
+                <p>
+                    The write pattern is one batched writer; the read pattern is a dashboard polling
+                    aggregates four times a second. In rollback-journal mode those two fight. In WAL
+                    mode the reader sees a snapshot and never blocks the writer, which is exactly the
+                    trade the pipeline needs and exactly the case SQLite is good at. Four tables are
+                    deliberately denormalised: raw events, per-IP profiles with their provider
+                    status, per-IP aggregates for the panels, and a credential table for the
+                    username/password pairs that brute force produces. Migrations are additive and
+                    tracked in <em>PRAGMA user_version</em>, with <em>synchronous=NORMAL</em>,
+                    <em>foreign_keys=ON</em> and a 15-second busy timeout.
+                </p>
+
+                <p>
+                    Would Postgres be better? For a single-node lab it would be strictly worse: more
+                    moving parts for no benefit. The moment this needs more than one writer, more
+                    than one host, or retention measured in years, the abstraction that makes it
+                    swappable is the provider interface and the store boundary, not the schema.
+                </p>
+
+                <h3>Why the queue is bounded</h3>
+
+                <p>
+                    Enrichment is the slow stage and it is slow because of somebody else's rate
+                    limit. An unbounded queue turns a provider outage into unbounded memory and then
+                    an OOM kill, with the offset already advanced past events that were never stored.
+                    Here the queue holds 5,000 items, the tailer stops advancing when it is full, and
+                    the log keeps growing on disk where a restart can pick it up again. Back-pressure
+                    in the right place is a correctness property, not a performance tuning.
+                </p>
+
+                <h3>Where the data comes from and where it goes</h3>
+
+                <p>
+                    The container mounts <em>./logs</em> so events land on the host filesystem where
+                    the tailer can read them; the pipeline never talks to Cowrie's API and never
+                    shells into the container. Output is either the terminal, an aggregate query, or
+                    a JSONL/CSV export to <em>out/</em>. The database, the logs and the exports are
+                    gitignored. Nothing captured by a honeypot belongs in a repository, and that
+                    rule matters more than the convenience of a demo database.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band" id="facts">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">MEASURED FACTS</p>
+
+                    <h2>Everything here was measured against a synthetic log on one laptop.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    The quality figures are the recorded run in <em>README.md</em>, dated
+                    2026-10-26, on Python 3.14 / Windows; the structural figures I re-measured from
+                    the tree itself while writing this page. The last two rows are the ones that keep
+                    the rest of the table honest.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Package</dt>
+                    <dd>2,992<small>9 files in sshtrap/</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Tests</dt>
+                    <dd>1,125<small>5 files · 70 cases</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Coverage</dt>
+                    <dd>71%<small>term-missing, recorded run</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>mypy --strict</dt>
+                    <dd>0<small>issues, 15 source files</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Retention</dt>
+                    <dd>90 d<small>default, with prune()</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Live captures</dt>
+                    <dd>0<small>never exposed to a network</small></dd>
+                </div>
+
+            </dl>
+
+            <div class="table-wrap reveal" style="margin-top:2rem">
+
+                <table class="matrix">
+
+                    <caption>SSH-Trap 1.0.0 · Python ≥3.10 · requests + rich + python-dotenv · Cowrie via Docker Compose</caption>
+
+                    <thead>
+
+                        <tr>
+                            <th scope="col">What I claim</th>
+                            <th scope="col">What I measured</th>
+                            <th scope="col">How you verify it</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <th scope="row">Size of the pipeline</th>
+                            <td>
+                                2,992 lines across 9 files: database 655, cli 496, threat_intel 477,
+                                log_parser 411, dashboard 409, config 256, pipeline 267, plus two
+                                dunder modules. 1,125 lines of tests on top.
+                            </td>
+                            <td>A <em>wc -l</em> over the package and the test directory.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Tests <span class="sev sev--ok">Recorded pass</span></th>
+                            <td>
+                                70 passed. Coverage 71% overall; per module: dashboard 97%, database
+                                94%, log_parser 88%, threat_intel 84%, pipeline 80%, config 76%. The
+                                uncovered remainder is mostly CLI console wiring and provider code
+                                paths behind API keys that the tests never supply.
+                            </td>
+                            <td><em>make coverage</em> — the suite runs fully offline against a fake session.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Static analysis</th>
+                            <td>
+                                <em>ruff</em> with E F W I UP B C4 SIM RUF and three documented ignores:
+                                E501 for SQL and prose blocks, RUF001/RUF002 for the dashboard's
+                                box-drawing glyphs. <em>mypy --strict</em> reports no issues in 15
+                                source files. Pytest runs with <em>--strict-markers</em> and turns
+                                DeprecationWarnings from my own package into errors.
+                            </td>
+                            <td>Read the ignore list: each one has a reason, which is the part worth checking.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Ingestion contract</th>
+                            <td>
+                                Ten Cowrie event names are accepted and mapped to short labels
+                                (CONNECT, CLOSE, PARAMS, FAIL, SUCCESS, CMD, CMD-ERR, DL, UL, …); two
+                                pure-noise types are dropped. In the fixture, 27 of 28 lines parse and
+                                the one that is not JSON at all is skipped without aborting the batch.
+                            </td>
+                            <td>Point <em>backfill</em> at the checked-in sample and count the rows.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Concurrency shape</th>
+                            <td>
+                                One daemon tail thread at a 0.4-second poll, a bounded queue of 5,000,
+                                two worker threads by default, flushes of 25 events or after 0.25
+                                seconds of lingering, dashboard at 4 fps over 14 rows. All four are
+                                constructor arguments, not constants.
+                            </td>
+                            <td>Set <em>--workers 1 --queue-size 10</em> and watch the tail stop advancing.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">External-limit handling</th>
+                            <td>
+                                ip-api is throttled to one call per 1.5 s against a documented 45
+                                req/min free cap; AbuseIPDB to 1.3 s against roughly 24 req/min;
+                                VirusTotal to at least 2.0 s. Eight-second timeout, three retries,
+                                backoff base 1.7 with jitter, and a penalty box that reads
+                                <em>Retry-After</em>. Caches: 24 h for geolocation, 6 h for threat
+                                intel, plus single-flight so a burst of repeats costs one call.
+                            </td>
+                            <td>Count outbound calls in the stats dict while replaying the fixture: 4 unique IPs, not 27 calls.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Storage</th>
+                            <td>
+                                Five tables — events, ip_profiles, ip_stats, credentials, meta — with
+                                five indexes, WAL journal mode, synchronous NORMAL, foreign keys on,
+                                a 15-second busy timeout, and additive migrations keyed to
+                                <em>PRAGMA user_version</em>.
+                            </td>
+                            <td><em>sqlite3 data/sshtrap.db ".schema"</em> and a <em>PRAGMA journal_mode</em> query.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Retention</th>
+                            <td>
+                                <em>retention_days</em> defaults to 90 on the store; <em>prune()</em>
+                                deletes raw events older than the window and leaves the aggregate
+                                tables intact, so history survives the raw data.
+                            </td>
+                            <td>Read the delete statement: it filters on <em>ts_epoch</em> and touches nothing else.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Isolation posture <span class="sev sev--med">Partly outside the code</span></th>
+                            <td>
+                                Compose gives Cowrie one published port (2222→22), a private bridge
+                                network named <em>honeynet</em>, <em>no-new-privileges</em>, a 1.0 CPU
+                                and 768 MB ceiling, and <em>restart: unless-stopped</em>. The part
+                                that keeps it off my real network — firewall rules, no route to the
+                                LAN, egress limited to the three API endpoints — is written in
+                                SECURITY.md as a checklist for a human to perform. Compose does not
+                                enforce any of it.
+                            </td>
+                            <td>Ask me to show <em>docker inspect</em> output and the ufw ruleset side by side.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Evidence base <span class="sev sev--info">Synthetic</span></th>
+                            <td>
+                                The sample log carries 27 events from 4 source addresses across 9
+                                event types in a 4.5-minute window, all dated 2026-10-26, with one
+                                deliberately malformed line. It is a fixture, not a capture. Nothing
+                                in this repository was collected from live traffic.
+                            </td>
+                            <td>Open the fixture; the timestamps and the repeated session id give it away immediately.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Distribution <span class="sev sev--info">Not published</span></th>
+                            <td>
+                                MIT with a real LICENSE file, and no <em>.git</em> directory: there is
+                                no remote, no CI and no pull-request flow, even though the README
+                                opens with <em>git clone github.com/&lt;your-org&gt;/ssh-trap.git</em>
+                                and its contributing section describes a branch-and-PR workflow. The
+                                documentation is written for a published project that has not been
+                                published.
+                            </td>
+                            <td>Ask me to run it rather than to send a link.</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>The number that moved the design</h3>
+
+                <p>
+                    Not the coverage figure — the 45 req/min cap. Every naive version of this
+                    pipeline I wrote first called the provider once per event, and a single botnet
+                    session with 500 login failures is eleven minutes of an entire free allowance
+                    spent on one address, with every other IP queued behind it. The cache and the
+                    single-flight lock exist because of that arithmetic, and the queue exists because
+                    a 429 is a normal Tuesday rather than an exceptional condition. The measured
+                    behaviour I care about most is the boring one: total API calls per replayed
+                    fixture equals the number of distinct addresses, not the number of events.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="method">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">METHOD</p>
+
+                    <h2>The suite runs with no network at all. That is the part I would defend.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Commands below are taken from the Makefile, the README quick start and the CLI
+                    parser, so they are the real entry points. Where I am describing something I only
+                    did once by hand, I say so in the comment above it.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.6rem">
+<span class="cmt"># verified — offline verification, no honeypot, no API key, no target</span>
+make venv install                        <span class="cmt"># python -m venv .venv; pip install -r requirements.txt -r requirements-dev.txt</span>
+make test                                <span class="cmt"># pytest -q                → recorded: 70 passed</span>
+make coverage                            <span class="cmt"># pytest --cov=sshtrap --cov-report=term-missing → recorded: 71%</span>
+make lint                                <span class="cmt"># ruff check .</span>
+make typecheck                           <span class="cmt"># mypy sshtrap tests --strict</span>
+
+<span class="cmt"># the fixture-driven path: ingest a checked-in synthetic log and read it back.</span>
+<span class="cmt"># main.py is the 20-line shim the Makefile uses; pip install -e . would also give you the sshtrap script</span>
+python main.py backfill --log-file tests/fixtures/cowrie_sample.json
+python main.py stats                     <span class="cmt"># static snapshot, CI-friendly, no alternate screen</span>
+python main.py top attackers --limit 5
+python main.py top creds                 <span class="cmt"># the username/password pairs the brute force tried</span>
+python main.py show-ip &lt;address-from-the-fixture&gt; --live
+python main.py export --format csv --output out/events.csv</pre>
+
+            <div class="prose reveal" style="margin-top:1.6rem">
+
+                <h3>Running it against the sensor</h3>
+
+                <p>
+                    This is the part I have done only on a lab network, and it is the part where a
+                    reviewer should watch two things: what the Compose file publishes, and whether
+                    the enrichment is switched off. The <em>--no-enrich</em> flag makes the whole
+                    pipeline work without a single outbound call, which is how I demonstrated it
+                    when the answer to "does this phone home?" mattered.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># verified syntax from the Makefile; note the publish address before you run it anywhere</span>
+cp .env.example .env                     <span class="cmt"># 17 keys; both provider keys are optional</span>
+make up                                  <span class="cmt"># mkdir -p logs data; docker compose up -d; docker compose ps</span>
+python main.py check --network           <span class="cmt"># validates config, log path, keys; one live geolocation probe</span>
+make logs                                <span class="cmt"># docker compose logs -f --tail=50 cowrie</span>
+python main.py run --no-enrich --from-start --max-runtime 60
+python main.py run --workers 1 --queue-size 10   <span class="cmt"># deliberately tiny: the tail stops advancing under back-pressure</span>
+make down                                <span class="cmt"># compose down; the volumes are kept by design</span>
+docker volume rm ssh-trap-cowrie-data    <span class="cmt"># the teardown step SECURITY.md asks for</span>
+
+<span class="cmt"># illustrative — what a deployment I would actually stand up would add:</span>
+<span class="cmt">#   "127.0.0.1:2222:22" or a dedicated NIC instead of a wildcard publish,</span>
+<span class="cmt">#   a pinned image digest instead of cowrie/cowrie:latest,</span>
+<span class="cmt">#   a timer that calls the retention prune (it exists in code, nothing runs it),</span>
+<span class="cmt">#   and an egress allowlist for exactly three API hosts.</span></pre>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="limits">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LIMITS AND RESIDUAL RISK</p>
+
+                    <h2>A retention policy nobody scheduled, and a port bound to every interface.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    These are the four things I would want a reviewer to find on their own, so I am
+                    saving them the trouble.
+                </p>
+
+            </div>
+
+            <div class="callout callout--warn reveal">
+
+                <h3>The compose file publishes 2222 on all interfaces</h3>
+
+                <p>
+                    The port mapping is written as <em>"2222:22"</em>, not
+                    <em>"127.0.0.1:2222:22"</em>. On a machine with a routable address that means the
+                    honeypot is reachable from the internet the moment you run <em>make up</em> —
+                    which is what a honeypot wants, and what an unattended laptop absolutely does
+                    not. The isolation checklist in SECURITY.md covers this properly (no route to the
+                    LAN, host firewall, egress restricted to three providers), but a checklist is not
+                    a control: nothing in the Compose file enforces any of it, and a reviewer is one
+                    copy-paste away from exposing a service that exists to be attacked.
+                </p>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>The retention rule is code without a scheduler</h3>
+
+                <p>
+                    <em>EventStore</em> takes <em>retention_days=90</em> and <em>prune()</em> deletes
+                    raw events older than the cutoff while leaving the aggregates — and one test
+                    proves it does exactly that. What does not exist is a caller: no CLI verb, no
+                    periodic task in the pipeline, and no timer or cron entry in the repository. The
+                    documented GDPR intent is therefore tested behaviour with no scheduler — a
+                    long-running deployment accumulates raw events forever until I remember to run
+                    something that does not exist yet. On a lab machine that is a tidy-up problem. On
+                    a real sensor holding third-party personal data it is a compliance failure, and it
+                    is the single most concrete thing this project is missing.
+                </p>
+
+                <h3>Privacy and legal exposure I have not resolved</h3>
+
+                <p>
+                    Source addresses are personal data under GDPR, and the pipeline sends them to
+                    three third parties. Two of those calls are HTTPS; the geolocation default is
+                    <em>http://ip-api.com/json/</em> — plain HTTP, because that is what the free tier
+                    offers. So the design leaks in two directions at once: to a provider I have no
+                    processing agreement with, and across a link anyone on the path can read. The
+                    <em>enrich_private_ips</em> default of false and the <em>--no-enrich</em> flag are
+                    the mitigations that exist. What does not exist: a lawful-basis note, a DPIA, a
+                    redaction rule for the export path, or any control over where a CSV in
+                    <em>out/</em> ends up. And that directory is not in
+                    <em>.gitignore</em> — <em>data/</em> and <em>logs/*.json</em> are, the export
+                    folder is not, so the natural next commit would put telemetry in version control.
+                </p>
+
+                <h3>Measurement limits, stated plainly</h3>
+
+                <p>
+                    Zero live traffic has ever passed through this. There is no false-positive
+                    baseline, no idea what a real botnet's credential list looks like against the
+                    aggregate tables, and no measurement of how the threat score bands behave on data
+                    that is not synthetic. The recorded live step is a single <em>check
+                    --network</em> probe that resolved one address. Everything else in the quality
+                    table is fixture-derived. The failure modes a real deployment would meet are
+                    covered unevenly: rotation has two tests, a provider outage and a 429 storm have
+                    unit tests against a fake session, and a Cowrie schema change, a filesystem that
+                    behaves oddly around offsets, or a day-long run have nothing at all.
+                </p>
+
+                <h3>Engineering still open</h3>
+
+                <p>
+                    The base image is <em>cowrie/cowrie:latest</em>: a floating tag, so the recorded
+                    2026-10-26 run and today's run may not be the same software, and the pinning
+                    question I raised for my other projects applies here too. Enrichment state is
+                    per-process memory, so restarts re-fetch. The dashboard is a terminal on one
+                    machine: no history, no shareable view, no alerting, and nothing that would let a
+                    second analyst see what I saw. There is no authentication on anything, because
+                    nothing is exposed — the moment that changes, so does that. And the CLI layer,
+                    which is where the real failure modes of a long run live, is covered by smoke
+                    tests rather than unit tests, so 71% coverage overstates confidence in the parts
+                    an operator actually touches.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="interview">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">INTERVIEW</p>
+
+                    <h2>Questions this invites, and what I actually answer.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    A defensive project on a portfolio invites a specific question: have you ever
+                    measured anything real? For this one the answer is no, and the interesting part
+                    of the interview is what I did learn anyway.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q1</span>
+
+                    <h3>"You never captured real traffic. What did this teach you?"</h3>
+
+                    <p>
+                        Not what brute force looks like — I still do not know that from measurement,
+                        and I will not pretend otherwise. What it taught is the operational half of
+                        detection engineering: that an event vocabulary has to be normalised before it
+                        is queryable; that enrichment always has a third-party rate limit in it, so
+                        back-pressure and caching are correctness rather than optimisation; and that
+                        a telemetry pipeline is a data-protection obligation the day it writes its
+                        first row. What I did not learn is base rates, false-positive behaviour and
+                        what a real botnet's credential list does to my aggregate tables. That needs a
+                        deployment, and I have not done one lawfully yet.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q2</span>
+
+                    <h3>"Two threads and a queue. Why not asyncio?"</h3>
+
+                    <p>
+                        Because the ceiling is not mine. The providers cap me at roughly 45 and 24
+                        requests per minute, so the difference between two workers and two hundred is
+                        a wait in a rate limiter. Given that, I chose the version a reviewer can read
+                        in one sitting: one tail thread, N workers, one bounded queue, one
+                        <em>RLock</em> around a single connection opened with
+                        <em>check_same_thread=False</em>. Asyncio would buy me nothing except an event
+                        loop reasoning burden and a rewrite of a synchronous HTTP client. It becomes
+                        the right answer the moment there are many sources, many sensors, or a server
+                        in front — and I would say that before someone asks me to defend the choice.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q3</span>
+
+                    <h3>"Your threat score is a sum of four terms. How do you know it is not nonsense?"</h3>
+
+                    <p>
+                        I do not, on real data, and that is the honest answer. What I can defend is
+                        the shape: abuse confidence carries 0.62 of the weight because it is the only
+                        signal that is already a confidence; report count enters as a square root
+                        capped at 18, because botnet IPs sit in the 500–5,000 range and a linear term
+                        would saturate every one of them to 100 and destroy the ordering I care
+                        about; reporter diversity adds up to 9 so a single eager reporter cannot
+                        carry an address; the VirusTotal ratio adds up to 25; and a known-hostile
+                        category floors the result at 70 so a flagged botnet lands in the critical
+                        band even with two reports. The bands are tuned against AbuseIPDB's published
+                        threshold table, not against labelled truth. Calibrating it would need a
+                        dataset I do not have.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q4</span>
+
+                    <h3>"Would you put this on your employer's network?"</h3>
+
+                    <p>
+                        Not as it stands. Four things block it: the port publishes on every interface
+                        instead of a dedicated one, the retention rule has no scheduler behind it,
+                        telemetry leaves the host to three providers with no processing agreement and
+                        one of them over plain HTTP, and there is no alerting path, so it is a
+                        dashboard nobody watches. A honeypot is an intentionally vulnerable service;
+                        deploying one on a segment I do not own is exactly the kind of scope decision
+                        I would want in writing before I touched it. The isolation checklist exists
+                        because I know that; the enforcement does not exist yet.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q5</span>
+
+                    <h3>"What fails first under real load, and what would you change?"</h3>
+
+                    <p>
+                        Provider latency, not the database. WAL with batched writes of 25 absorbs far
+                        more than a honeypot produces; the slow stage is an external HTTP call that
+                        can take eight seconds and then retry. So the first failure is the queue
+                        filling, the tail pausing and the log growing on disk — which is the designed
+                        behaviour and the reason the offset is not advanced past events that were
+                        never stored. Rotation is the case I was most worried about and the one I
+                        could actually close: the tailer detects an inode change, a size shrink or a
+                        newer <em>cowrie.json.&lt;date&gt;</em> sibling, re-opens and re-reads from
+                        byte zero, and there are two tests for it. What those tests do not cover is a
+                        real mid-line truncation with clock skew between the two files. Next changes,
+                        in order: schedule the prune, pin the image by digest, bind the publish to one
+                        interface, add a queue-age metric, and write the alerting hook that turns this
+                        from a lab into something a SOC could use.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">PRIMARY SOURCES</p>
+
+                    <h2>Where the claims on this page come from.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    There is no public repository to link, so this is the file list I would open on
+                    screen. The quality numbers are the recorded run in the README; the structural
+                    ones I re-measured from the tree.
+                </p>
+
+            </div>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>Architecture rationale</h4>
+                    <p>ARCHITECTURE.md — 260 lines: why Cowrie, why SQLite WAL, why Rich, why ip-api, plus the threading model and the score design.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Operational constraints</h4>
+                    <p>SECURITY.md — 193 lines: isolation checklist, firewall rules, container hardening, key hygiene, egress, data handling, abuse reporting.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Recorded quality run</h4>
+                    <p>README.md — 473 lines, section "Testing & Quality": 70 passed, 71% coverage with the per-module split, ruff and mypy clean, dated 2026-10-26.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Tooling config</h4>
+                    <p>pyproject.toml — ruff rule selection with three justified ignores, mypy strict flags, pytest --strict-markers and DeprecationWarnings as errors.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Enforcement code</h4>
+                    <p>sshtrap/threat_intel.py — RateLimiter with 429 penalty, Retry-After parsing, TTL caches, single-flight de-duplication.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Storage code</h4>
+                    <p>sshtrap/database.py — 655 lines: schema, WAL pragmas, aggregate maintenance, retention window and prune().</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Test evidence</h4>
+                    <p>tests/ — 5 modules plus conftest, a fake HTTP session, and tests/fixtures/cowrie_sample.json (28 lines, one malformed on purpose).</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>What is not there</h4>
+                    <p>No .git, no CI, no live captures, no alerting, and no scheduled prune. If a claim needs one of those, it is not a claim.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--sec">NEXT STEP</p>
+
+            <h2>Replay the fixture with me, and try to make it phone home.</h2>
+
+            <p>
+                The demonstration takes about ten minutes and needs no network: run the suite offline,
+                replay the synthetic log with <em>--no-enrich</em>, read the aggregate tables from
+                SQLite in the dashboard, then break the pipeline on purpose — fill the queue with a
+                tiny bound and watch ingestion pause instead of losing events, or set a provider
+                interval high enough that the tail stalls while the log keeps growing. If you want the
+                uncomfortable version, I will show you the grep that proves nothing calls the
+                retention prune.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item" href="../../security.html">
+                    <span class="social-label"><b>All case files</b><span>security.html — six cases, one page</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="https://www.cowrie.org/" target="_blank" rel="noopener noreferrer">
+                    <span class="social-label"><b>The sensor I did not write</b><span>Cowrie project documentation</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../index.html">
+                    <span class="social-label"><b>Home</b><span>Games track and the rest</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Email me</a>
+
+                <a href="../../security.html" class="button button-secondary">Back to security cases</a>
+
+                <a href="./index-es.html" class="button button-secondary" lang="es">Versión en español</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="../../games.html">Games</a>
+            <a href="../../security.html">Security</a>
+            <a href="../../writing.html">Writing</a>
+            <a href="../../about.html">About</a>
+            <a href="../../security-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../../js/main.js"></script>
+
+</body>
+</html>

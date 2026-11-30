@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>XAvius — policy-governed agent orchestration, case file | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Case file for XAvius: an orchestrator that wraps dryhack-mcp as its only tool engine behind a YAML policy kernel, OAuth 2.1 RS256 against Keycloak, per-tenant physical network isolation with an iptables egress guard, and an append-only SHA-256 ledger anchored externally to object storage with Object Lock.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="XAvius — the model proposes, the kernel authorizes, the network imposes, the ledger proves">
+    <meta property="og:description" content="A local, never-published control plane where refusals are ledger entries too, and the orchestrator's own address is hard-denied from every tenant.">
+
+    <link rel="alternate" hreflang="es" href="./index-es.html">
+    <link rel="alternate" hreflang="en" href="./index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../../index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="../../index.html"    class="nav-link">Home</a>
+            <a href="../../games.html"    class="nav-link">Games</a>
+            <a href="../../security.html" class="nav-link nav-link--sec active" aria-current="page">Security</a>
+            <a href="../../writing.html"  class="nav-link">Writing</a>
+            <a href="../../about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="./index.html" aria-current="true" lang="en">EN</a>
+                <a href="./index-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">CASE-04 · PYTHON + RUST/TAURI · SECURE-BY-DESIGN SYSTEMS</p>
+
+            <h1>
+                XAvius —
+                <br>
+                <span>an agent that has to ask permission, in code.</span>
+            </h1>
+
+            <p class="page-intro">
+                One tool engine behind one policy kernel. Operator intent resolves to a tool call
+                that is either allowed or denied by declared YAML rules — destination CIDR and domain
+                allowlist, time window, per-<em>tenant:host:port</em> rate limit, tool allowlist.
+                Both outcomes become entries in a SHA-256 hash-chained ledger that is periodically
+                anchored outside the system. The control plane defends itself: every tenant's egress
+                guard hard-denies the orchestrator's own address. This one has never been pushed, so
+                it is described rather than linked.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">Python · FastAPI · Typer CLI</span>
+                <span class="chip chip--sec">Rust/Tauri v2 GUI</span>
+                <span class="chip chip--sec">OAuth 2.1 · RS256 · Keycloak</span>
+                <span class="chip chip--sec">Ledger anchored to S3 Object Lock</span>
+                <span class="chip chip--muted">Local only · never published</span>
+                <span class="chip chip--warn">Authorised-use warning in the README</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <p class="rule rule--sec reveal">Contents</p>
+
+            <nav class="toc reveal" aria-label="Case sections">
+
+                <a href="#problem">01 — The problem it answers</a>
+                <a href="#is-and-is-not">02 — What it is, and what it is not</a>
+                <a href="#architecture">03 — Architecture and repository layout</a>
+                <a href="#facts">04 — Measured facts</a>
+                <a href="#method">05 — Method and how to reproduce</a>
+                <a href="#limits">06 — Limits and residual risk</a>
+                <a href="#interview">07 — Interview questions this invites</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="problem">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">THE QUESTION</p>
+
+                    <h2>An LLM choosing security tools is a remote-code-execution request with extra steps.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    The premise of XAvius in one line: the model proposes, the kernel authorises, the
+                    network imposes, and the ledger proves. Four separate components, because one of
+                    them agreeing is not enough.
+                </p>
+
+            </div>
+
+            <div class="prose reveal">
+
+                <p>
+                    The interesting failure mode of an agentic security platform is not a wrong
+                    answer. It is a correct-looking tool call against the wrong address: the tenant
+                    that was not in scope, the production host that shares a name with a lab host,
+                    the platform talking to itself, the run that nobody can reconstruct afterwards
+                    because the log was a text file.
+                </p>
+
+                <p>
+                    Prompt-level instructions do not fix that. A scope declaration inside the agent
+                    is a wish. So the enforcement here is moved down until it cannot be argued with:
+                    a YAML policy kernel that has to say yes, and an iptables chain inside the
+                    tenant's own network namespace that says yes again and independently. If the
+                    policy engine has a bug, the guard still has no route. If the guard has a bug,
+                    the policy kernel still records what it decided and why.
+                </p>
+
+                <p>
+                    The last requirement is the one most tooling skips: the record has to survive the
+                    operator. Runs, denials, policy changes and checkpoints all land in an
+                    append-only SQLite ledger with a global hash chain, and the chain is anchored to
+                    object storage under Object Lock. A denial is as interesting an entry as an
+                    execution — it is the entry that tells you someone tried.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band--sec band" id="is-and-is-not">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">SCOPE OF THE TOOL</p>
+
+                    <h2>A control plane. Not a scanner, and not a licence.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    The README opens with an explicit authorised-use warning, and the sentence right
+                    after it is the one I want quoted back to me: XAvius is not a legal scanner by
+                    itself and does not replace a pentest contract.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>What it is: one engine, one kernel</h3>
+
+                    <p>
+                        <em>dryhack-mcp</em> is wrapped as the only tool surface. There is no second
+                        path to a shell, so there is exactly one place a call can be admitted, and
+                        exactly one place an admission can be tested. The kernel is declarative YAML
+                        per tenant, with a hot reload, and its current content is what the guard is
+                        built from.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>What it is: isolation you can measure</h3>
+
+                    <p>
+                        Each tenant gets its own pair of containers — an instance plus its egress
+                        guard — on an exclusive Docker network and its own work volume. A command
+                        issued for tenant A cannot reach tenant B's address because no route exists
+                        between the networks, and B's guard would not permit it either. Two
+                        independent reasons is the design, not one.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>What this is NOT</h3>
+
+                    <p>
+                        Not a vulnerability scanner, not an exploit framework, and not a compliance
+                        product. It does not authorise anything by itself: the scope lives in the
+                        contract, and the policy file is a translation of it that a reviewer can
+                        diff. It is also not deployed anywhere — no hosted instance, no published
+                        repository, and the identity provider and object store in the compose file
+                        are development services with development credentials.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>What it protects itself from</h3>
+
+                    <p>
+                        The orchestrator's own address is hard-denied inside every tenant's guard,
+                        so a wide CIDR in a policy cannot accidentally expose the control plane to a
+                        compromised instance. Cloud metadata endpoints, IPv6, and the control port
+                        from the unprivileged uid are denied on the same path. The Docker socket is
+                        mounted by one broker component only; the orchestrator joins tenant networks
+                        to talk to instances but never holds the socket.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="architecture">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ARCHITECTURE</p>
+
+                    <h2>Four decision points, and only one of them is the model.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Token, tenant, policy, network. Each stage can refuse on its own, and a refusal
+                    at any of them still produces a ledger entry.
+                </p>
+
+            </div>
+
+            <div class="card-media card-media--none reveal">
+
+                <svg viewBox="0 0 400 150" role="img" aria-label="Diagram: operator via CLI or Tauri GUI presents a bearer JWT to the orchestrator, which consults Keycloak and the policy kernel; allowed calls go through a docker broker to a per-tenant instance whose egress guard enforces the CIDR; everything is written to a hash-chained ledger anchored to object storage.">
+                    <style>
+                        .bx{fill:none;stroke:#23282c}
+                        .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                        .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                        .hl{fill:#8cc6e8}
+                        .no{stroke:#b3271e;stroke-width:1;fill:none}
+                    </style>
+                    <rect class="bx" x="6" y="52" width="66" height="46"/>
+                    <text class="tx" x="13" y="70">GUI / CLI</text>
+                    <text class="tx hl" x="13" y="82">bearer JWT</text>
+                    <text class="tx" x="13" y="94">RS256</text>
+                    <path class="ln" d="M72 75h18"/>
+                    <rect class="bx" x="90" y="26" width="96" height="98"/>
+                    <text class="tx hl" x="98" y="44">ORCHESTRATOR</text>
+                    <text class="tx" x="98" y="60">auth + scopes</text>
+                    <text class="tx" x="98" y="72">tenant resolve</text>
+                    <text class="tx" x="98" y="84">policy kernel</text>
+                    <text class="tx" x="98" y="96">rate limit</text>
+                    <text class="tx" x="98" y="112">no docker socket</text>
+                    <path class="ln" d="M138 124v16h84v-14"/>
+                    <path class="ln" d="M186 60h24"/>
+                    <path class="no" d="M186 96h24"/>
+                    <rect class="bx" x="210" y="42" width="60" height="34"/>
+                    <text class="tx hl" x="217" y="58">ALLOWED</text>
+                    <text class="tx" x="217" y="70">→ broker</text>
+                    <rect class="bx" x="210" y="86" width="60" height="30"/>
+                    <text class="tx" x="217" y="104">DENIED + LOG</text>
+                    <path class="ln" d="M270 59h20"/>
+                    <rect class="bx" x="290" y="30" width="104" height="52"/>
+                    <text class="tx hl" x="298" y="48">tenant instance</text>
+                    <text class="tx" x="298" y="62">cap_drop ALL · uid 1000</text>
+                    <text class="tx" x="298" y="74">read-only rootfs</text>
+                    <path class="ln" d="M342 82v14"/>
+                    <rect class="bx" x="290" y="96" width="104" height="34"/>
+                    <text class="tx hl" x="298" y="112">egress guard</text>
+                    <text class="tx" x="298" y="124">same netns · iptables</text>
+                    <path class="no" d="M342 96v-6"/>
+                    <text class="tx" x="298" y="140">self-IP hard-denied</text>
+                    <path class="ln" d="M186 140h104"/>
+                </svg>
+
+                <span class="card-flag card-flag--sec">SHA-256 ledger · anchored to Object Lock storage</span>
+
+            </div>
+
+            <p class="rule rule--sec reveal" style="margin-top:2.4rem">Repository layout</p>
+
+            <pre class="file-tree reveal">
+Xavius/
+├── <b>orchestrator/</b>
+│   ├── xavius_orchestrator/
+│   │   ├── main.py            FastAPI app; /health is minimal, /health/details needs a token
+│   │   ├── auth.py            OAuth 2.1 resource server, RS256 against the IdP's JWKS
+│   │   ├── <b>policy_engine.py</b>  CIDR + domain allowlist · time window · rate limit · tool list
+│   │   ├── <b>audit.py</b>          append-only SQLite, global SHA-256 chain, UPDATE/DELETE blocked
+│   │   ├── <b>anchor.py</b>         S3 checkpoints: start, stop, every 100 entries or 1 hour
+│   │   ├── broker_client.py   the only caller of the broker API
+│   │   ├── instances.py       per-tenant pair lifecycle, labels, orphan cleanup
+│   │   ├── egress.py          guard policy application · tenants.py · hosts.py
+│   │   ├── mcp_client.py      MCP session to the tenant's engine
+│   │   └── models.py · config.py
+│   ├── policies/            &lt;tenant&gt;/default.yaml — the kernel, diffable
+│   ├── tenants.yaml         tenant registry and its network + volume prefixes
+│   ├── tests/               8 modules · 71 collected cases
+│   ├── Dockerfile · pyproject.toml
+├── <b>egress-guard/</b>            app.py · healthcheck.py · Dockerfile   <i># the real barrier</i>
+├── <b>dryhack/</b>                 Dockerfile for the MCP tool engine
+├── <b>cli/xavius.py</b>            Typer: scan · policy show|reload · audit tail|verify · health
+├── <b>gui/</b>                     Tauri v2 (Rust) + Vite + strict TypeScript
+│   ├── src/                 api.ts · main.ts
+│   └── src-tauri/           capabilities/default.json · Cargo.toml
+├── deploy/keycloak/         development realm with roles, scopes and users
+├── docker-compose.yml       orchestrator + broker + Keycloak + object store
+├── <b>docker-compose.e2e.yml</b>    overlay: two tenants, two CIDRs, two targets
+├── scripts/                 init.sh|.ps1 · e2e.py · make_icon.py · verify-supply-chain.ps1
+├── docs/                    POLICIES.md · DEPLOYMENT.md · AUDIT-2026-11-08.md
+├── data/ · backups/         ledger and work volumes (never in version control)
+└── ruff.toml · README.md
+</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>A real policy file, in full</h3>
+
+                <p>
+                    This is one tenant's kernel, verbatim in shape. Everything the platform will
+                    allow is in these lines; anything not expressed here is refused, and the refusal
+                    is recorded.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1rem">
+<span class="cmt"># orchestrator/policies/&lt;tenant&gt;/default.yaml</span>
+<span class="key">version</span>: 1
+<span class="key">name</span>: &lt;tenant&gt;
+<span class="key">allowlist</span>:
+  <span class="key">cidrs</span>:
+    - <span class="val">10.0.0.0/24</span>
+  <span class="key">domains</span>: []
+<span class="key">time_window</span>:
+  <span class="key">enabled</span>: <span class="val">false</span>
+  <span class="key">start</span>: <span class="val">00:00</span>
+  <span class="key">end</span>: <span class="val">23:59</span>
+  <span class="key">timezone</span>: <span class="val">UTC</span>
+  <span class="key">days</span>: [mon, tue, wed, thu, fri, sat, sun]
+<span class="key">rate_limit</span>:
+  <span class="key">enabled</span>: <span class="val">true</span>
+  <span class="key">max_calls</span>: <span class="val">30</span>
+  <span class="key">window_seconds</span>: <span class="val">60</span>
+<span class="key">tools</span>:
+  <span class="key">allowed</span>: [shell, curl, python, browser]
+  <span class="key">max_timeout_seconds</span>: <span class="val">300</span></pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Why the guard, if the kernel exists</h3>
+
+                <p>
+                    Because the kernel is a Python process that could be tricked, restarted with a
+                    different file, or convinced by a bug to read the allowlist too generously. The
+                    guard runs in the same network namespace as the engine that sends packets, starts
+                    from default deny, and gets one atomic iptables chain built from the tenant's
+                    allowlist. It does not need to trust the orchestrator to keep enforcing.
+                </p>
+
+                <h3>Why the ledger is chained and anchored</h3>
+
+                <p>
+                    Triggers stop <em>UPDATE</em> and <em>DELETE</em> inside SQLite, and a global
+                    SHA-256 chain stops silent edits and gaps. But a database on one host is still
+                    one truncate away from a problem, so checkpoints go to object storage with
+                    Object Lock in compliance mode. Verification walks the whole checkpoint sequence,
+                    chains each one to the previous through <em>prev_anchor</em>, and treats a delete
+                    marker hiding any checkpoint as manipulation rather than absence.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <!-- =================================================
+         MEASURED FACTS
+    ================================================== -->
+
+    <section class="band--raise band" id="facts">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">MEASURED FACTS</p>
+
+                    <h2>I audited the running stack and the verdict I wrote down was "rejected".</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Everything below is copied from <em>docs/AUDIT-2026-11-08.md</em>, a 33 KB
+                    report I wrote against the live stack on 2026-11-08 between 16:00 and 22:45
+                    UTC, plus the remediation pass that ran until 00:15 the next day. I did not
+                    trust my own README while writing it: each documented claim has a row saying
+                    whether it held. The audit deliberately avoided <em>docker compose down -v</em>
+                    because that command deletes the ledger, which is the evidence under test.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Findings</dt>
+                    <dd>12<small>3 high · 5 medium · 4 low</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Claims checked</dt>
+                    <dd>24<small>18 held · 5 partial · 1 false</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>E2E after fixes</dt>
+                    <dd>23/23<small>Phase F, live stack, ledger preserved</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Unit tests</dt>
+                    <dd>71/71<small>8 modules · orchestrator</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Static checks</dt>
+                    <dd>3<small>ruff · tsc --noEmit · compose config</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Verdict</dt>
+                    <dd>Rejected<small>for standard-security production use</small></dd>
+                </div>
+
+            </dl>
+
+            <div class="table-wrap reveal" style="margin-top:2rem">
+
+                <table class="matrix">
+
+                    <caption>XAvius 2.0.0 · dryhack 2.3.2 · egress-guard 2.0.0 · Docker Desktop on Windows 10.0.19045, Docker 29.8.2, WSL2 kernel 6.18.54.1</caption>
+
+                    <thead>
+
+                        <tr>
+                            <th scope="col">What I checked</th>
+                            <th scope="col">What I measured</th>
+                            <th scope="col">How you verify it</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <th scope="row">Privilege boundary <span class="sev sev--high">High at audit</span></th>
+                            <td>
+                                The orchestrator mounted <em>/var/run/docker.sock</em> and ran with
+                                <em>group_add: ["0"]</em>. Read-only mode protects the file, not the
+                                API: any code execution there can start a privileged container with
+                                the host rootfs. Fixed by interposing a broker that owns the socket
+                                and exposes only ensure / destroy / status / cleanup / shutdown, with
+                                a shared token and no published port.
+                            </td>
+                            <td><em>docker inspect</em> on both containers: mount list and group_add.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Supply chain <span class="sev sev--high">High, still open</span></th>
+                            <td>
+                                No image signature, no SBOM, no provenance attestation, no scan, no
+                                verification before creating an instance. Base images pulled by
+                                floating tag, dependencies declared as ranges with no lockfile or
+                                hashes. Today there is optional digest pinning in the broker and a
+                                verification script — but cosign, syft and trivy are not installed on
+                                my host, so nothing has ever actually been signed.
+                            </td>
+                            <td>Run the script; it stops on the first missing tool. That failure is the honest status.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Ledger anchoring <span class="sev sev--high">High, partly fixed</span></th>
+                            <td>
+                                The orchestrator was handed root object-storage credentials and
+                                verification trusted only the newest checkpoint. On a copy: truncating
+                                165 entries to 150 (above the last anchor at 116) still returned
+                                <em>valid=true</em>; a delete without a version id created a marker
+                                that hid a real anchor. After the fix, checkpoints chain through
+                                <em>prev_anchor</em>, the whole sequence is walked, object versions
+                                are listed and a delete marker fails closed — 11 live checkpoints
+                                verified. There is still no signature the orchestrator cannot produce
+                                itself.
+                            </td>
+                            <td>Re-run the truncation test on a backup copy; list object versions under the anchor prefix.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Tenant isolation <span class="sev sev--ok">Held</span></th>
+                            <td>
+                                Two tenants, two bridge networks (<em>10.0.0.0/24</em>,
+                                <em>10.0.1.0/24</em>), one dryhack + guard pair each, one work volume
+                                each. No tenant-to-tenant path was found in any test; cross-tenant
+                                connects were refused. The test targets publish no ports.
+                            </td>
+                            <td>The overlay declares two targets on two subnets; one curl from inside each instance settles it.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Egress enforcement <span class="sev sev--ok">Held</span></th>
+                            <td>
+                                One atomically swapped chain per policy load: RETURN for uid 0 to the
+                                guard port, REJECT for everyone else on it, loopback and established,
+                                the Docker resolver at <em>127.0.0.11:53</em>, then hard REJECT for
+                                cloud metadata addresses and the orchestrator's own IP, then the
+                                tenant CIDRs, then rate-limited LOG and a terminal REJECT. All IPv6
+                                egress is dropped, because v1 has no IPv6 targets.
+                            </td>
+                            <td><em>iptables -S</em> inside the guard's namespace, plus the negative tests in the E2E run.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Authentication <span class="sev sev--med">Held, one gap</span></th>
+                            <td>
+                                Live: <em>alg=none</em> → 401, self-signed key → 401, expired by 62 s
+                                → 401, missing audience → 401, missing tenant claim → 401, admin
+                                without scope → 403 with the right <em>WWW-Authenticate</em>. A wrong
+                                <em>iss</em> could not be produced against the development realm, so
+                                that one case rests on a unit test and a code read rather than on a
+                                live rejection.
+                            </td>
+                            <td>Forge the four easy negatives with any JWT tool; read <em>tests/test_auth.py</em> for the fifth.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Public surface <span class="sev sev--low">Fixed</span></th>
+                            <td>
+                                Before: <em>/docs</em>, <em>/redoc</em> and <em>/openapi.json</em>
+                                answered unauthenticated and <em>/health</em> leaked tenant ids and
+                                the last egress error. After: docs disabled by default (404),
+                                <em>/health</em> minimal, detail moved behind a token and filtered to
+                                the caller's tenant.
+                            </td>
+                            <td>Two curl calls without a token, before and after the change.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Rate limiting <span class="sev sev--low">Fixed</span></th>
+                            <td>
+                                The README said per <em>(tenant, target)</em>; the code keyed on
+                                <em>tenant|host</em> and ignored the port, so the third call to a
+                                different service on the same host got 429. The key is host:port now
+                                and the docs were rewritten to match. The counter is in-process
+                                memory: it resets on reload and is not shared between replicas.
+                            </td>
+                            <td>Set max_calls to 2 and hit two ports on one host; the old build refused, the new one does not.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Resource limits <span class="sev sev--med">Fixed</span></th>
+                            <td>
+                                At audit time every container reported <em>Memory=0</em>,
+                                <em>NanoCpus=0</em>, <em>CpuQuota=0</em>: one tenant could starve the
+                                others. Now: dryhack 2 GB / 2 CPU / 512 pids, guard 256 MB / 0.5 CPU
+                                / 128 pids, orchestrator 1 GB / 2 CPU / 256 pids, broker 512 MB / 1
+                                CPU / 128 pids, all overridable per environment.
+                            </td>
+                            <td>The compose renderer and <em>docker inspect</em> both print the numbers.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Size of the thing</th>
+                            <td>
+                                5,256 lines of Python in the orchestrator tree (15 modules plus 8 test
+                                modules), 401 in the guard, 319 in the CLI, 1,104 in the GUI (Rust
+                                plus strict TypeScript), 614 in scripts. Eight services in the base
+                                compose file, two of which are development infrastructure.
+                            </td>
+                            <td>Count them yourself; the numbers are a <em>find</em> and a <em>wc</em> away.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Distribution <span class="sev sev--info">Nothing to link</span></th>
+                            <td>
+                                There is no git repository, no remote, no CI, no release and no
+                                licence file for this project. The tree exists on one machine. Every
+                                number on this page is one I measured locally and could only
+                                demonstrate in a screen share.
+                            </td>
+                            <td>Ask me to run it; that is the only verification available today.</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>The one claim that was simply false</h3>
+
+                <p>
+                    My deployment doc said the ledger is anchored at startup, every N entries or
+                    every hour. Startup anchoring did not exist: <em>maybe_anchor()</em> adopted the
+                    count of the newest anchor and only wrote after a further 100 entries or an hour.
+                    After a restart the live ledger had 163 entries, the newest anchor 116, and
+                    thirty-five seconds later nothing had been written and nothing had been logged.
+                    That is the difference between a design I believed and a design I tested. The fix
+                    anchors unconditionally at startup whenever the ledger is ahead of the anchors,
+                    anchors again at shutdown, and fails closed if the ledger is behind the last
+                    anchor or the chain does not verify. Verified live on the rebuilt stack: 170
+                    entries, checkpoint written before traffic.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         METHOD
+    ================================================== -->
+
+    <section class="band" id="method">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">METHOD</p>
+
+                    <h2>Bring it up, then try to do the four things it should refuse.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    The commands below are copied from the README and from the scripts themselves,
+                    so they are the real entry points, not a reconstruction. Where I show something
+                    I ran by hand rather than through the suite, I say so in the line above it.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.6rem">
+<span class="cmt"># verified entry points — Linux/macOS branch of the README (Windows uses scripts\init.ps1)</span>
+./scripts/init.sh                          <span class="cmt"># generates missing secrets into .env, backs the old one up</span>
+docker compose --profile build build       <span class="cmt"># builds xavius/dryhack:2.3.2 and xavius/egress-guard:2.0.0</span>
+docker compose up -d                       <span class="cmt"># orchestrator + broker + Keycloak 26.0 + Silo, all on loopback</span>
+
+python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -e ./cli                       <span class="cmt"># the Typer CLI: health, scan, policy, audit</span>
+
+<span class="cmt"># a development token comes from the sample realm; users are acme-admin, acme-user,</span>
+<span class="cmt"># globex-user, globex-viewer, and platform-admin for global verify + anchor</span>
+export XAVIUS_TOKEN="&lt;access token from the Keycloak token endpoint&gt;"
+
+xavius health                              <span class="cmt"># public, minimal: status, enforcement, instances_active</span>
+xavius policy show                         <span class="cmt"># the tenant's own kernel, as YAML</span>
+xavius audit tail --limit 10               <span class="cmt"># last entries, denials included, tenant-filtered</span>
+xavius audit verify                        <span class="cmt"># walks the chain; tenant-scoped unless platform-admin</span>
+xavius audit anchor                        <span class="cmt"># writes a checkpoint to the locked bucket (platform role)</span></pre>
+
+            <div class="prose reveal" style="margin-top:1.6rem">
+
+                <h3>The negative set, which is the actual demonstration</h3>
+
+                <p>
+                    A control plane is only interesting as a list of refusals. This is the shape of
+                    what the end-to-end script asserts, using the test overlay that creates two
+                    tenants on two subnets with one target each. The first four run inside a tenant
+                    instance; the fifth is a kernel decision that never reaches the network.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># the automated suite — 23 assertions, exits non-zero on the first failure</span>
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d
+python scripts/e2e.py
+
+<span class="cmt"># what it proves, in the order it proves it:</span>
+<span class="key">cross-tenant</span>  <span class="val">acme token -&gt; 10.0.1.0/24</span>        403 reason=outside_allowlist   <span class="cmt"># kernel</span>
+<span class="key">cross-tenant</span>  <span class="val">shell inside dryhack-acme -&gt; globex target</span>   connection refused <span class="cmt"># iptables, not policy</span>
+<span class="key">guard shape</span>   <span class="val">iptables -S in the guard namespace</span>   "-d 10.0.0.0/24 -j RETURN" present, "10.0.1.0/24" absent
+<span class="key">control plane</span> <span class="val">tenant -&gt; orchestrator IP, cloud metadata</span>  rejected; IPv6 output policy DROP
+<span class="key">rbac</span>          <span class="val">acme admin -&gt; /audit/anchor/verify</span>    403 — global checks need platform-admin
+<span class="key">surface</span>       <span class="val">GET /docs, /openapi.json without token</span> 404 — /health/details 401
+
+<span class="cmt"># illustrative, run by hand during the audit, not part of the suite:</span>
+<span class="cmt"># truncate a COPY of the ledger (never the live file) and ask whether the chain notices</span>
+sqlite3 /tmp/audit-copy.db "DELETE FROM audit WHERE id &gt; 150"
+xavius audit verify          <span class="cmt"># before the fix: valid=true. after: the sequence walk refuses it</span></pre>
+
+            <div class="prose reveal" style="margin-top:1.6rem">
+
+                <h3>Local checks, no stack required</h3>
+
+                <p>
+                    The orchestrator's own tests do not need Docker: the policy kernel, the ledger,
+                    the anchor client and the auth layer are covered against temporary databases and
+                    a local object-store stub. These are the commands I ran before the live
+                    verification pass, and they are the ones I would expect an interviewer to run.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># verified against this tree: 71 collected cases, all passing on 2026-11-08</span>
+cd orchestrator
+python -m pytest -q                 <span class="cmt"># 8 modules: anchor, audit, auth, broker, instances, models, policy_engine, tenants</span>
+ruff check .                        <span class="cmt"># line-length 100, py312, rules E F W I B UP SIM RUF</span>
+
+<span class="cmt"># GUI: strict TypeScript, no emit</span>
+cd gui &amp;&amp; npx tsc --noEmit        <span class="cmt"># strict TypeScript; the build script runs the same check</span>
+
+<span class="cmt"># compose sanity, and the supply-chain script that currently fails on a missing tool</span>
+docker compose config -q
+powershell ./scripts/verify-supply-chain.ps1 -Generate   <span class="cmt"># wants cosign, syft and trivy; none are installed</span></pre>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         LIMITS
+    ================================================== -->
+
+    <section class="band--sec band" id="limits">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LIMITS AND RESIDUAL RISK</p>
+
+                    <h2>Everything inside the fence is still an arbitrary-code-execution engine.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    My audit verdict for a standard-security production deployment is
+                    <em>rejected</em>, and that verdict is still the honest one. Below is what I
+                    would say out loud in the last five minutes of an interview about this system.
+                </p>
+
+            </div>
+
+            <div class="callout callout--warn reveal">
+
+                <h3>The number I would be tempted to misuse</h3>
+
+                <p>
+                    "23/23 PASS" is a pass rate against the checks I thought to write. It is not a
+                    coverage figure, and it is certainly not a security score. The suite never tried
+                    to escape the container, never fuzzed the API, never tested a malicious MCP
+                    server on the other end of that session, and never asked what the agent does
+                    with a host that the allowlist legitimately includes. Inside
+                    <em>10.0.0.0/24</em> the tenant container has <em>shell</em>, <em>curl</em>,
+                    <em>python</em> and a browser by design, and nothing in this system reads the
+                    command before it runs.
+                </p>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Enforcement gaps I know about</h3>
+
+                <p>
+                    <em>The kernel decides destinations, not intent.</em> A policy that allows a
+                    subnet is a licence to do anything to every host in it. A time window stops
+                    executions from being accepted; it does not change the guard, so a long-running
+                    process started at 23:59 keeps talking at 00:01. The window is scheduling
+                    hygiene, not a network control, and I documented it as such only after testing.
+                </p>
+
+                <p>
+                    <em>Domain allowlists resolve once.</em> The guard turns hostnames into IPv4
+                    addresses when it builds the chain and pins those addresses. A record that
+                    changes afterwards drifts: the chain keeps the old answer, so enforcement and
+                    policy disagree until someone reloads. CIDR-only policies do not have this
+                    problem, which is why the sample policies are CIDR-only.
+                </p>
+
+                <p>
+                    <em>DNS is an open channel by design.</em> The chain returns traffic to the
+                    Docker resolver so tooling can work. That is an exfiltration path and a
+                    covert-channel path, accepted and written down rather than mitigated. In a
+                    stricter deployment the resolver would be pinned to a controlled one, or
+                    policies would be CIDR-only with no resolution at all.
+                </p>
+
+                <p>
+                    <em>No TLS, on a loopback assumption.</em> The API listens on
+                    <em>127.0.0.1:8000</em> over plain HTTP and the GUI holds bearer tokens in
+                    memory. On a single-user laptop that is a reasonable trade; on a shared host or
+                    in a container-visible network, anything that can reach that port has the
+                    credentials of whoever has the token. This is not solved by the OAuth layer.
+                </p>
+
+                <p>
+                    <em>The chain is unkeyed.</em> Triggers block <em>UPDATE</em> and
+                    <em>DELETE</em> at the SQLite level, and the SHA-256 chain exposes edits and
+                    gaps, but an attacker who can write the database can also recompute it. The
+                    external anchor is the only independent witness, and today the anchor is
+                    unsigned while the development compose hands the orchestrator credentials that
+                    can write the bucket. Fixing that needs a signing key the orchestrator never
+                    holds — an external witness or a KMS — which is exactly what I have not built.
+                </p>
+
+                <h3>Engineering I have not finished</h3>
+
+                <p>
+                    The supply chain is the other open high finding, and it is open because the
+                    tooling is missing rather than because the plan is: no lockfile with hashes, no
+                    pinned base-image digests, no signature, no SBOM, no scan gate, no verification
+                    before an instance is created. The script exists and refuses to run. There is a
+                    second-order detail that shows how thin this is: its default arguments still
+                    point at <em>xavius/dryhack:2.0.0</em> while the compose file pins
+                    <em>2.3.2</em>, so a run with defaults would verify the wrong artefact.
+                </p>
+
+                <p>
+                    State is single-node. One SQLite file on one volume, in-process rate counters
+                    that reset on reload, no HA, no replication, no key rotation. Two stacks sharing
+                    one Docker host used to collide through a shared label; the label now carries a
+                    stack id and the cleanup filters on it, which I fixed in code and tested, but
+                    never demonstrated with two live stacks side by side.
+                </p>
+
+                <p>
+                    The development infrastructure is not hardened and does not pretend to be:
+                    Keycloak and Silo run without <em>cap_drop</em>, with writable rootfs, and one of
+                    them as root. The realm ships example users with documented development
+                    passwords. Fine on my machine, not fine anywhere else.
+                </p>
+
+                <p>
+                    Repository hygiene, since I cannot link the repository: there is no
+                    <em>.git</em> directory at all, so nothing here has ever been committed, and
+                    there is no licence file, so no licence may be claimed. The ignore rules cover
+                    <em>.env</em> literally, while <em>init.sh</em> writes timestamped
+                    <em>.env.bak-…</em> backups that the pattern does not match — four of them are
+                    sitting in the tree. If this ever becomes a repository, the first commit must
+                    come after that pattern is widened, because those files hold development
+                    secrets. I have not opened them here, and they were never pushed anywhere.
+                </p>
+
+                <h3>What this means for the claims on this page</h3>
+
+                <p>
+                    Every figure above came from a run on one machine: Windows 10.0.19045, Docker
+                    Desktop 29.8.2, WSL2 kernel 6.18.54.1, cgroup v2. The network enforcement depends
+                    on namespace sharing in that exact stack, so the honest generalisation is "this
+                    works on the substrate I tested, with the tooling I have". No part of XAvius has
+                    been reviewed by another engineer, tested by another machine, or run against a
+                    real engagement scope. It has never been used on a client target.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         INTERVIEW
+    ================================================== -->
+
+    <section class="band" id="interview">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">INTERVIEW</p>
+
+                    <h2>Questions this invites, and what I actually answer.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    I wrote the audit before I wrote this page, so most of these answers are things I
+                    already had to admit to myself in writing.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q1</span>
+
+                    <h3>"A policy kernel in YAML, then iptables next to it. Why both?"</h3>
+
+                    <p>
+                        Because they fail differently. The kernel is the authorising component: it
+                        knows the tenant, the time window, the rate counter and the tool list, and it
+                        writes a ledger entry whether it allows or refuses. The guard is the imposing
+                        component: same network namespace as the process that sends packets, default
+                        deny, one atomically swapped chain. If the kernel is tricked, restarted with
+                        another file, or bypassed by a bug, the chain still refuses. If the guard is
+                        the thing that is broken, the kernel still refuses on its own view of the
+                        policy. The redundancy is the design, and my E2E asserts both layers
+                        separately: one check for the 403 from the kernel, another for the refused
+                        connection that never reaches it.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q2</span>
+
+                    <h3>"If I had write access to the orchestrator, how would I beat your audit trail?"</h3>
+
+                    <p>
+                        Today: quietly, by writing a consistent history. The chain is unkeyed, so
+                        anyone who can rewrite rows can recompute the hashes, and the anchor — the
+                        only external witness — is an unsigned JSON object written with credentials
+                        the orchestrator itself holds. The parts that are genuinely fixed since the
+                        audit are narrower: I now walk the whole checkpoint sequence, chain each
+                        checkpoint to the previous one, list object versions, and fail closed on a
+                        delete marker, so the two tricks I actually demonstrated (truncate above the
+                        last anchor, hide an anchor with an unversioned delete) no longer pass. What
+                        would close it properly is a witness key the orchestrator cannot read, or a
+                        second system that re-anchors independently. I have not built that, and I
+                        would not claim the ledger is tamper-proof — only tamper-evident against a
+                        list of specific attacks.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q3</span>
+
+                    <h3>"Why invent a broker instead of using an off-the-shelf socket proxy?"</h3>
+
+                    <p>
+                        Because the proxy would still have to know which tenant may create what. The
+                        broker's surface is five operations, it authenticates with a token, it
+                        validates the tenant, and it fixes the image, the limits and the naming, so
+                        the orchestrator cannot ask for anything outside that vocabulary. The honest
+                        cost: it is another component holding the same power I removed, with a static
+                        shared token, and it is mine rather than upstream. A stock socket proxy plus
+                        per-tenant labels would be auditable by other people, which matters more than
+                        writing it myself. If this became a product I would evaluate that swap.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q4</span>
+
+                    <h3>"You found three high findings in your own system. Would you have shipped it?"</h3>
+
+                    <p>
+                        No — and that is the answer I want on record. The audit's headline is that
+                        multi-tenant isolation, policy enforcement and network control held in every
+                        empirical test, while the platform's own privilege boundary, supply chain and
+                        anchoring trust did not. Two of those were design blind spots, not bugs: I
+                        mounted the Docker socket because only the orchestrator needed to create
+                        instances, and I handed it root object-store credentials because it was the
+                        only writer. Both were "convenient" until something inside the boundary was
+                        malicious. The fixes were small once the framing was right, which is exactly
+                        why I want the finding written down rather than quietly patched.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q5</span>
+
+                    <h3>"Is OAuth 2.1 on a localhost HTTP port a real control?"</h3>
+
+                    <p>
+                        It is a real authorisation boundary — tenant scoping, role separation, the
+                        platform-admin split for global checks, and negative tests for algorithm
+                        confusion, expiry, audience and missing tenant claim all behave. It is a weak
+                        authentication channel, because the bearer secret crosses a cleartext socket
+                        on a host I do not control. On a single-user development machine the risk is
+                        another process on loopback; on a shared one it is worse. I would put it
+                        behind TLS or a Unix socket with peer credentials before anyone other than me
+                        runs it, and I have not done either. Saying "OAuth 2.1" without that caveat
+                        would oversell it.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         SOURCES
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">PRIMARY SOURCES</p>
+
+                    <h2>Where the claims on this page come from.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Local files in one working tree. There is no public repository to link, so the
+                    list is here so you can ask me to open any of them on screen.
+                </p>
+
+            </div>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>Self-audit</h4>
+                    <p>docs/AUDIT-2026-11-08.md — 12 findings, 24 documented claims with a verdict each, remediation state, and the Phase F verification log.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Policy contract</h4>
+                    <p>docs/POLICIES.md — the kernel's semantics, and the two places where my README and my code disagreed.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Deployment claims</h4>
+                    <p>docs/DEPLOYMENT.md — line-numbered claims that the audit table either confirms, marks partial, or calls false.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Enforcement code</h4>
+                    <p>egress-guard/app.py — 401 lines: chain build and atomic swap, hard denies, IPv6 drop, token-gated apply endpoint.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Ledger and anchor</h4>
+                    <p>orchestrator/xavius_orchestrator/audit.py and anchor.py — triggers, global chain, checkpoint sequence, delete-marker check.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>The 23 checks</h4>
+                    <p>scripts/e2e.py — end-to-end suite against the two-tenant overlay; truncation runs on a SQLite backup copy, never the live file.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Unit tests</h4>
+                    <p>orchestrator/tests/ — 8 modules, 71 collected cases: anchor, audit, auth, broker, instances, models, policy engine, tenants.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>What is not there</h4>
+                    <p>No .git, no CI, no licence file, no lockfile, no signed image. If a page says otherwise, this line is the correction.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--sec">NEXT STEP</p>
+
+            <h2>Ask me to refuse something in front of you.</h2>
+
+            <p>
+                The demo that matters here is short: load a policy for one tenant, run a command at a
+                host in the other tenant's subnet, show the 403 with its reason, show the refused
+                connection from inside the container, then read both entries out of the ledger. Then
+                delete one row from a copy of that ledger and show verification failing. Fifteen
+                minutes, one laptop, no cloud account — and I will show you the audit file with the
+                three high findings in it, because that document is the part I am actually proud of.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item" href="../../security.html">
+                    <span class="social-label"><b>All case files</b><span>security.html — six cases, one page</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../about.html">
+                    <span class="social-label"><b>Contact and background</b><span>about.html</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../index.html">
+                    <span class="social-label"><b>Home</b><span>Games track and the rest</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Email me</a>
+
+                <a href="../../security.html" class="button button-secondary">Back to security cases</a>
+
+                <a href="./index-es.html" class="button button-secondary" lang="es">Versión en español</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="../../games.html">Games</a>
+            <a href="../../security.html">Security</a>
+            <a href="../../writing.html">Writing</a>
+            <a href="../../about.html">About</a>
+            <a href="../../security-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../../js/main.js"></script>
+
+</body>
+</html>

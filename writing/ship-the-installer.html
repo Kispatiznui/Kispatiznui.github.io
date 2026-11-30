@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Shipping a browser game as a Windows installer | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="What it takes to ship the same JavaScript game as a browser build, three portal packages and a 94 MB NSIS installer: payload hashes, --prepackaged runs that refuse to overwrite evidence, a shader that compiled but would not link, and the parts I have not signed, licensed or uploaded.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Shipping a browser game as a Windows installer">
+    <meta property="og:description" content="One codebase, four artefacts: an itch zip, a GamePix zip, a Playgama zip and a 94 MB NSIS setup. Sizes, hashes, packaging failures and the WebGL bug that made the published bytes wrong.">
+    <meta property="og:image" content="https://kispatiznui.github.io/assets/img/swarm/02-3d.jpg">
+    <meta property="og:url" content="https://kispatiznui.github.io/writing/ship-the-installer.html">
+
+    <meta property="article:published_time" content="2026-11-28">
+
+    <link rel="alternate" hreflang="es" href="./ship-the-installer-es.html">
+    <link rel="alternate" hreflang="en" href="./ship-the-installer.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="../index.html"   class="nav-link">Home</a>
+            <a href="../games.html"    class="nav-link">Games</a>
+            <a href="../security.html" class="nav-link nav-link--sec">Security</a>
+            <a href="../writing.html"  class="nav-link nav-link--sec active" aria-current="page">Writing</a>
+            <a href="../about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="ship-the-installer.html" aria-current="true" lang="en">EN</a>
+                <a href="ship-the-installer-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+<main id="main">
+
+    <section class="page-hero page-hero--game">
+
+        <div class="container">
+
+            <p class="eyebrow">WRITING · GAME ENGINEERING</p>
+
+            <h1>
+                Shipping a browser game
+                <br>
+                <span>as a Windows installer.</span>
+            </h1>
+
+            <p class="page-intro">
+                Two of my games ship as browser builds, and two of them also ship as something you
+                download. That turns one codebase into four artefacts with different sizes, different
+                manifests and different failure modes. This is the packaging note: what is inside the
+                94 MB, how I prove the installer contains what I actually tested, and the WebGL bug
+                that meant the published zip had the wrong bytes in it for days.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--game">DEAD SPACE 1.3.2 · SWARM 1.0</span>
+                <span class="chip chip--game">Vite · Electron · NSIS</span>
+                <span class="chip chip--muted">10 min read</span>
+                <span class="chip chip--muted">28 November 2026</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <nav class="toc reveal" aria-label="Contents">
+
+                <a href="#surfaces">1 · One build, four artefacts</a>
+                <a href="#ninetyfour">2 · What the 94 MB is</a>
+                <a href="#prepackaged">3 · Never overwrite your own evidence</a>
+                <a href="#proof">4 · Proving the installer contains the test</a>
+                <a href="#webgl">5 · The bytes people actually downloaded</a>
+                <a href="#web">6 · The browser surface: CSP and three portals</a>
+                <a href="#gates">7 · What I run before calling it a build</a>
+                <a href="#missing">8 · Unsigned, unlicensed, not uploaded</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="surfaces">1 · One build, four artefacts</h2>
+
+                <p class="lead">
+                    THE SWARM BELOW is a browser game. "Ship it" therefore means at least four files,
+                    because every distribution channel wants a different one.
+                </p>
+
+                <p>
+                    I re-measured the three archives on 2026-11-30 with <span class="mono">zipfile</span>
+                    rather than trusting my own guide:
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>Measured on disk 2026-11-30 · <span class="mono">build/</span> of the SWARM repository</caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Target</th>
+                                <th scope="col">File</th>
+                                <th scope="col">Entries</th>
+                                <th scope="col">Compressed</th>
+                                <th scope="col">Uncompressed</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <th scope="row">itch.io</th>
+                                <td><span class="mono">the-swarm-below-1.0.zip</span></td>
+                                <td>73</td>
+                                <td>683 264 B</td>
+                                <td>3 020 677 B</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">GamePix</th>
+                                <td><span class="mono">the-swarm-below-gamepix.zip</span></td>
+                                <td>71</td>
+                                <td>675 072 B</td>
+                                <td>2 984 077 B</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Playgama</th>
+                                <td><span class="mono">the-swarm-below-playgama.zip</span></td>
+                                <td>74</td>
+                                <td>690 069 B</td>
+                                <td>3 029 801 B</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Windows desktop</th>
+                                <td><span class="mono">THE-SWARM-BELOW-1.0-Setup.exe</span></td>
+                                <td>—</td>
+                                <td>94 251 029 B</td>
+                                <td>not measured</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    The three web archives differ by a handful of files: GamePix wants its SDK script
+                    and a <span class="mono">window.GamePixConfig = { lifecycle: "manual" }</span>
+                    injected before the app boots; Playgama carries its own bridge module. Each portal
+                    has its own build script, and the reason they are separate scripts instead of one
+                    script with a flag is stated in my own upload guide: packaging for GamePix from the
+                    itch output directory would destroy the itch package. Build outputs are cheap;
+                    rebuilt-and-unverified artefacts are how you ship something you did not test.
+                </p>
+
+                <p>
+                    The desktop version is the same game inside Electron 39 with three.js 0.187.0,
+                    bundled by Vite 8.3.3 and packaged by electron-builder 26. The NSIS configuration
+                    is deliberately unfriendly in one way and friendly in two:
+                    <span class="mono">oneClick: false</span> and
+                    <span class="mono">allowToChangeInstallationDirectory: true</span>, with a fixed
+                    artifact name (<span class="mono">KISPAT-DEAD-SPACE-Setup-${version}.${ext}</span>)
+                    and a distinct executable name, so that the installed program is findable and the
+                    file that arrives in someone's Downloads folder carries its version in its own
+                    name.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="ninetyfour">2 · What the 94 MB is</h2>
+
+                <p>
+                    The number that embarrasses you first: the DEAD SPACE 1.3.0 installer is
+                    94 008 261 bytes. The application inside it —
+                    <span class="mono">release/app-ui.asar</span> — is 1 320 117 bytes. The payload is
+                    1.4 % of the installer. Once installed, the whole thing is 78 files and
+                    343 154 875 bytes on disk.
+                </p>
+
+                <p>
+                    So roughly 92.7 MB is Chromium and Node: the runtime that makes a browser game run
+                    offline, with a real window, no tab, and file access for saves. That is the trade
+                    and I would rather state it as a trade than as an apology. What the 94 MB buys on
+                    this particular project: the game has no network calls at all, telemetry is off
+                    unless you switch it on, and it plays on a 2013 laptop with Intel HD 4600 graphics
+                    at a measured 59.9 FPS.
+                </p>
+
+                <p>
+                    The version history shows how little of the installer is mine. Four builds, all
+                    within 157 KB of each other:
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>DEAD SPACE NSIS builds, from the packaging log (<span class="mono">DESARROLLO.md §6</span>)</caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Version</th>
+                                <th scope="col">Artefact</th>
+                                <th scope="col">Bytes</th>
+                                <th scope="col">SHA-256 (first 8)</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <th scope="row">1.1.0</th>
+                                <td><span class="mono">release/KISPAT-DEAD-SPACE-Setup-1.1.0.exe</span></td>
+                                <td>93 852 061</td>
+                                <td>not recorded</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">1.2.0</th>
+                                <td><span class="mono">v120-build/…Setup-1.2.0.exe</span></td>
+                                <td>93 997 891</td>
+                                <td><span class="mono">8180cc9a</span></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">1.3.0</th>
+                                <td><span class="mono">release/ui-build/…Setup-1.3.0.exe</span></td>
+                                <td>94 008 261</td>
+                                <td><span class="mono">284c1010</span></td>
+                            </tr>
+                            <tr>
+                                <th scope="row">1.3.1</th>
+                                <td><span class="mono">ui131-build/…Setup-1.3.1.exe</span></td>
+                                <td>94 008 927</td>
+                                <td>not recorded</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">1.3.2</th>
+                                <td><span class="mono">— no installer exists —</span></td>
+                                <td>—</td>
+                                <td>—</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    1.3.0 to 1.3.1 is a 666-byte difference in a 94 MB file. Two things worth noticing.
+                    First, an installer hash is almost useless as a change indicator: with a payload
+                    this small relative to the runtime, you verify the payload, not the wrapper (§4).
+                    Second, the last row is the honest one — the current version of the game has no
+                    installer. Everything in <span class="mono">release/</span> that is installable is
+                    1.1.0. I keep that line in the table because "the version I am describing is not
+                    the version you can download" is precisely the fact people hide.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="prepackaged">3 · Never overwrite your own evidence</h2>
+
+                <p>
+                    The obvious command is the one in <span class="mono">package.json</span>:
+                </p>
+
+                <div class="code">
+<span class="key">"dist:win"</span>: <span class="val">"vite build --mode desktop &amp;&amp; electron-builder --win nsis"</span>
+<span class="cmt"># output directory: release/</span>
+</div>
+
+                <p>
+                    And it is the command I do not run when I have evidence I care about, because its
+                    output directory is <span class="mono">release/</span> — the same folder holding the
+                    asar I hashed and the previous installer I tested. Instead, every packaging run in
+                    the log is explicit about both of its directories:
+                </p>
+
+                <div class="code">
+electron-builder --win nsis \
+  --prepackaged <span class="val">release/ui-unpacked</span> \
+  --config.directories.output=<span class="val">release/ui-build</span>
+
+<span class="cmt"># never `dist:win` here: it writes into release/ and overwrites evidence</span>
+</div>
+
+                <p>
+                    <span class="mono">--prepackaged</span> also means I package a directory I already
+                    inspected, rather than a directory electron-builder assembled while I was not
+                    looking. The Vite build and the smoke suite run against
+                    <span class="mono">ui-unpacked</span>; the same tree goes into the setup. If the
+                    packaging step could rebuild, "tested" and "shipped" would be two different
+                    programs that happen to share a version number.
+                </p>
+
+                <p>
+                    The alternative flag does not work on this machine, and that is documented rather
+                    than discovered three months from now: <span class="mono">electron-builder --win
+                    --dir</span> fails here with <span class="mono">EPERM</span> /
+                    <span class="mono">EBUSY</span> — Windows holds a lock on files inside the
+                    asar staging area. So the reproducible path is
+                    <span class="mono">--prepackaged</span> against a directory I control, and the
+                    failure mode of the shortcut is written in the log where the next reader (me) will
+                    find it before retrying it an afternoon away.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="proof">4 · Proving the installer contains the test</h2>
+
+                <p>
+                    Installing an .exe and playing it is not verification, because you cannot see which
+                    bytes you are playing. So for 1.3.0 the check was arithmetic: extract the payload
+                    from the installer's <span class="mono">$PLUGINSDIR/app-64.7z</span>, hash it, and
+                    compare against the asar the suite ran against —
+                    <span class="mono">1 320 117 B</span> at <span class="mono">082e83d1…</span>. Then a
+                    real install into <span class="mono">F:\Nueva carpeta (2)\KispatDeadSpace</span>
+                    (a path with a space and parentheses, chosen on purpose), exit code 0, 78 files,
+                    343 154 875 bytes, an HKCU uninstall key present, smoke suite 44/44 afterwards, and
+                    the perf probe reporting 59.9 FPS with 71 draw calls and 937 triangles.
+                </p>
+
+                <p>
+                    For the web build, the equivalent is a manifest written next to the artefact.
+                    <span class="mono">MANIFIESTO.txt</span> in the SWARM 1.0 build declares
+                    <span class="mono">archivos: 72 · bytes sin comprimir: 3 014 639</span> and then
+                    lists a byte count and the first sixteen hex digits of the SHA-256 for each file.
+                    The zip has 73 entries, and the difference closes exactly: the 73rd entry is the
+                    manifest itself, 6 038 bytes, and
+                    3 014 639 + 6 038 = 3 020 677 — which is what I measured inside the archive today.
+                    That kind of closure is the only reason to keep a manifest at all.
+                </p>
+
+                <p>
+                    The uncomfortable half: my upload guide describes the same zip as 679 241 bytes with
+                    hash <span class="mono">647a8d89…</span>, and the file sitting in
+                    <span class="mono">build/</span> today is 683 264 bytes with hash
+                    <span class="mono">74c3e554…</span>. Same entry count, different bytes — I rebuilt
+                    the archive after updating the guide and did not update the numbers again. So the
+                    guide describes a real build and no longer describes the current one. A hash in
+                    prose goes stale the moment someone rebuilds, which is why the manifest lives
+                    <em>inside</em> the package instead of only in the document.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="webgl">5 · The bytes people actually downloaded</h2>
+
+                <p>
+                    All of the above is bookkeeping until a stale artefact costs you something real. In
+                    SWARM it did. The published build on itch.io carries the hash
+                    <span class="mono">f41675388637c7be…</span> — which is the archive containing the
+                    bytes that were taking the WebGL context down. My fixed 1.0 zip
+                    (<span class="mono">647a8d89…</span> at the time I documented it) was built and
+                    verified on 2026-11-28 and is staged, not published: the upload is the owner's
+                    action from their account, and my own guide opens with the line "No se ha subido
+                    nada" so nobody reading it can mistake a prepared package for a release.
+                </p>
+
+                <p>
+                    The bug itself is the most instructive thing I have shipped. On Intel HD 4600,
+                    entering the 3D field froze for 45.7 seconds and, in another run, 49.3. The cause
+                    was a fragment shader for the <span class="mono">drops</span> effect — 25 741
+                    characters long — that <em>compiled</em> but did not <em>link</em>, and returned an
+                    empty info log, so there was no message to read. three.js checks
+                    <span class="mono">LINK_STATUS</span> lazily, at the first draw call, and on a
+                    driver without <span class="mono">KHR_parallel_shader_compile</span> that wait is
+                    where the seconds went.
+                </p>
+
+                <p>
+                    The fix is not "make the shader shorter". It is to stop waiting blindly: query
+                    <span class="mono">COMPLETION_STATUS</span> when the parallel-compile extension
+                    exists, cap the wait — about 131 ms measured — cache the verdict for the page so a
+                    second field entry does not re-pay it, and on failure read the actual reason out of
+                    <span class="mono">getLastCreateFailure()</span>. The player-facing result: the
+                    field starts in 2D and says so, with the real reason instead of a hang, and the run
+                    is playable. A degraded mode you can explain beats a correct mode that eats a
+                    minute of someone's life.
+                </p>
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media">
+
+                        <img
+                            src="../assets/img/swarm/02-3d.jpg"
+                            alt="THE SWARM BELOW running in its 3D field mode: a rendered tunnel of corridors with lighting and depth, in the desktop build."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">The 3D path this shader was supposed to light</span>
+                        <span class="media-credit">Own build</span>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">ONE FRAME, TWO CODE PATHS</p>
+
+                        <p>
+                            This is the mode that hangs on a 2013 Intel part if the link failure is not
+                            caught early. The fallback is not a placeholder screen: the same game runs
+                            in its 2D renderer with the same mechanics, so the difference a player sees
+                            is visual, not existential.
+                        </p>
+
+                        <p class="card-note card-note--sec">
+                            Measured on one machine: Intel HD 4600, WebGL via ANGLE. The 45.7 s and
+                            49.3 s figures are two observed runs, not a distribution.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="web">6 · The browser surface: CSP and three portals</h2>
+
+                <p>
+                    The web build is where a self-imposed content policy pays for itself, and DEAD
+                    SPACE ships one in its document head. The full value of the
+                    <span class="mono">content</span> attribute at
+                    <span class="mono">game.html:7</span>, one directive per line:
+                </p>
+
+                <div class="code">
+&lt;meta http-equiv="Content-Security-Policy" content="
+  default-src 'self';
+  script-src 'self';
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data: blob:;
+  media-src 'self' data: blob:;
+  font-src 'self' data:;
+  connect-src 'self' ws://localhost:* http://localhost:*
+              ws://127.0.0.1:* http://127.0.0.1:*;
+  object-src 'none'; base-uri 'self'; form-action 'none';
+  frame-src 'none'"&gt;
+</div>
+
+                <p>
+                    Read it as a shipping statement rather than a security theatre. The game cannot
+                    fetch anything remote, cannot be framed, cannot post a form, and cannot load a
+                    script it did not ship with. <span class="mono">connect-src</span> allows
+                    <span class="mono">localhost</span> because the development server and the test
+                    harness live there — that is the one line a reviewer should push on, since it is a
+                    convenience I kept in the packaged page instead of stripping it at build time.
+                    <span class="mono">style-src 'unsafe-inline'</span> is honest debt for a UI built
+                    around CSS custom properties driven from JavaScript, and I would rather list it
+                    than pretend it is not there.
+                </p>
+
+                <p>
+                    Localisation is the other packaging concern nobody puts on the box. SWARM carries
+                    seven languages in a single 1 829-line catalog module
+                    (<span class="mono">src/ui/language.js</span>): EN, ES, FR, PT
+                    (<span class="mono">pt-BR</span>), ZH (<span class="mono">zh-Hans</span>), KO and
+                    JA. DEAD SPACE has one catalog per language file, 600 keys in each of
+                    <span class="mono">es.js</span> and <span class="mono">en.js</span> as I count them
+                    today. A coverage test keeps the catalogs aligned, and it found a real hole:
+                    composite keys such as <span class="mono">[practice.up]</span> were not being
+                    compared, which was fixed in <span class="mono">src/ui/practice.js:86-97</span>.
+                    The general gate is still open, so "all seven languages complete" is not something
+                    I can assert — only "the keys the test looks at are present".
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="gates">7 · What I run before calling it a build</h2>
+
+                <p>
+                    The gates are small enough to write out in full, which is the point of having them:
+                </p>
+
+                <ul>
+
+                    <li>
+                        <strong>Unit suite: 923/923</strong> re-measured on 2026-11-30
+                        (<span class="mono">pnpm test</span>), after 918/918 and 913/913 on earlier
+                        days. The count moves because the suite grows; quoting a stale number is how
+                        you end up defending a test that no longer exists.
+                    </li>
+
+                    <li>
+                        <strong>Smoke: 44/44</strong>, including against the installed tree rather than
+                        the source tree.
+                    </li>
+
+                    <li>
+                        <strong>End-to-end: deferred by my own decision.</strong> 19 spec files, 151
+                        tests, last fully documented pass 147/151. I postponed the suite rather than
+                        pretending it runs; the E2E environment uses SwiftShader, where bloom is
+                        disabled by the software renderer, so its visual assertions describe a different
+                        game than the one on a GPU.
+                    </li>
+
+                    <li>
+                        <strong>Perf probe on the oldest machine I own:</strong> 59.9 FPS, 71 draw calls,
+                        937 triangles, Intel HD 4600. One data point, labelled as one.
+                    </li>
+
+                    <li>
+                        <strong>Portal builds get their own check:</strong> the GamePix output was
+                        rebuilt on 2026-11-28 and its test count went to 124 rather than 123, because
+                        <span class="mono">src/core/GamePixBridge.js</span> is now a file with tests of
+                        its own. Build scripts that add a file must add its coverage, or the count
+                        quietly becomes a description of the previous build.
+                    </li>
+
+                </ul>
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media">
+
+                        <img
+                            src="../assets/img/deadspace/04-save-slot.jpg"
+                            alt="DEAD SPACE save slot screen: named slots with a saved date and session state, rendered in the desktop build."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">Offline persistence: the desktop reason to exist</span>
+                        <span class="media-credit">Own build</span>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">WHAT THE 94 MB BUYS</p>
+
+                        <p>
+                            Saves on disk, a fixed window, no browser chrome, no network. The web build
+                            keeps its own local telemetry switch off by default; the desktop build gets
+                            the same behaviour plus a folder you can inspect. If a feature does not
+                            justify 90 MB of runtime, the web build is the right product and the
+                            installer is the wrong one.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="missing">8 · Unsigned, unlicensed, not uploaded</h2>
+
+                <p>
+                    Four gaps, stated plainly, because they are the ones a reviewer will find anyway.
+                </p>
+
+                <p>
+                    <strong>The installers are not signed.</strong> Authenticode status is
+                    <span class="mono">NotSigned</span>, so Windows SmartScreen will warn on first run
+                    and the file cannot be updated silently. The reason is money and time, not
+                    oversight: a code-signing certificate has a real cost and the renewal/paperwork
+                    loop is one I have not started. Until then the honest expectation is a warning
+                    screen, and I say so wherever the download is offered.
+                </p>
+
+                <p>
+                    <strong>DEAD SPACE has no licence and is not a git repository.</strong> It is a
+                    local working tree. That means no history, no tags, no blame, no CI, and no answer
+                    to "may I use this" other than "ask me". The version table in §2 is a packaging log
+                    rather than a release trail, and a proper release process is the single highest-value
+                    thing missing from that project.
+                </p>
+
+                <p>
+                    <strong>Nothing was uploaded by me.</strong> The SWARM guide is explicit that the
+                    package goes to itch.io from the owner's account, and the record of AI use is part
+                    of the deliverable: declared for both code and text. A staged artefact and a
+                    published artefact are different claims, and the version currently public is the
+                    older one (§5).
+                </p>
+
+                <p>
+                    <strong>The 1.3.2 installer does not exist yet.</strong> Producing it is one
+                    <span class="mono">--prepackaged</span> run plus the extraction-and-hash check from
+                    §4, and it is the next packaging task, not something I have done.
+                </p>
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media">
+
+                        <img
+                            src="../assets/img/swarm/08-mobile.jpg"
+                            alt="THE SWARM BELOW running on a phone in a browser, touch controls visible, in the portrait web build."
+                            width="720"
+                            height="1280"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">The surface the installer is competing with</span>
+                        <span class="media-credit">Own build</span>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">AND THEN THERE IS THE THIRD TARGET</p>
+
+                        <p>
+                            A phone browser build needs none of the 94 MB, and DEAD SPACE ships no touch
+                            input at all. Packaging is not only about the artefact you produce; it is
+                            about which surfaces you are willing to claim. The list of what the desktop
+                            game does not do — no network, no consoles, no multiplayer, no touch, no
+                            field variants — is in the project README for exactly that reason.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Related</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Game design</span>
+                            <span class="chip chip--muted">Turn economy</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="containment-loop.html">
+                                Designing a turn clock that punishes standing still
+                            </a>
+                        </h3>
+
+                        <p>
+                            The design decisions inside the artefacts this note hashes, measures and
+                            fails to sign.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>9 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Security</span>
+                            <span class="chip chip--muted">Method</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="evidence-you-can-re-run.html">
+                                Evidence someone else can re-run
+                            </a>
+                        </h3>
+
+                        <p>
+                            Manifests and hashes appear in both fields. This is the version where the
+                            seal is signed and a stranger can verify it.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>11 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Project</span>
+                            <span class="chip chip--muted">Games track</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="../games.html">
+                                The games page
+                            </a>
+                        </h3>
+
+                        <p>
+                            Both titles, what is installed, what is published, and where the builds
+                            actually run.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Track</dt>
+                        <dd>Games</dd>
+
+                        <dt>Play</dt>
+                        <dd>itch.io</dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--game">NEXT STEP</p>
+
+            <h2>Ask me about the 666 bytes.</h2>
+
+            <p>
+                It is the smallest honest fact in this note — the distance between two shipped
+                installers — and it is the one that best explains what I actually think packaging is:
+                not a build that succeeds, but an artefact you can point at and describe. If you want
+                the download, the itch page has the published build and I will tell you which hash it
+                is.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">Email me</a>
+
+                <a href="https://kispatiznui.itch.io/the-swarm-below" class="button button-secondary" target="_blank" rel="noopener noreferrer">Play on itch.io</a>
+
+                <a href="../writing.html" class="button button-secondary">All writing</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="../games.html">Games</a>
+            <a href="../security.html">Security</a>
+            <a href="../writing.html">Writing</a>
+            <a href="../about.html">About</a>
+            <a href="ship-the-installer-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+<script src="../js/main.js"></script>
+
+</body>
+</html>

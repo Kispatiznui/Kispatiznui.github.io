@@ -1,0 +1,1422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Client surface audits — the method, and the audit of my own system | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Case file for the Izkuna audit practice: nine engagement phases, a 20-section bilingual report template, a 47-control matrix and the audit I ran against my own platform, published with its open findings still open. No client is named, no engagement count is claimed and no client artefact appears; the page marks which rows a reviewer can check and which cannot be checked at all.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Client surface audits — the method is checkable, the client work does not exist yet">
+    <meta property="og:description" content="What a stranger can check: a nine-phase method, a 20-section report template, a sample deliverable that proves its own fiction, and my own platform audited with 26 findings and 10 control rows that say the control does not exist.">
+
+    <link rel="alternate" hreflang="es" href="./index-es.html">
+    <link rel="alternate" hreflang="en" href="./index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../../index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="../../index.html"    class="nav-link">Home</a>
+            <a href="../../games.html"    class="nav-link">Games</a>
+            <a href="../../security.html" class="nav-link nav-link--sec active" aria-current="page">Security</a>
+            <a href="../../writing.html"  class="nav-link">Writing</a>
+            <a href="../../about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="./index.html" aria-current="true" lang="en">EN</a>
+                <a href="./index-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">CASE-06 · SERVICE DESIGN · OWASP WSTG · NO CLIENT WORK PUBLISHED</p>
+
+            <h1>
+                Client public-surface audits —
+                <br>
+                <span>a service, and the audit I ran on myself.</span>
+            </h1>
+
+            <p class="page-intro">
+                The other five cases on this site are things I wrote. This one is a service offered but
+                not yet publicly evidenced: external attack-surface and web-application assessment for
+                small businesses, run under the Izkuna name from Chía, Cundinamarca, designed to be
+                delivered as a written bilingual report plus a control matrix, with the fixes landing in
+                the client's own repository as commits. No engagement count, no client name and no
+                client sector appears anywhere on this site, because there is nothing to anonymise yet:
+                my own evidence pack states that it holds no paid-client artefacts and no third-party
+                audit report. What a stranger can actually check is the machinery — the nine phases, the
+                report template, the sample deliverable, the live public surface of the practice, and the
+                audit I ran
+                against my own platform, published with its open findings still marked open. The client
+                work is the one row a visitor cannot check, and it is labelled unclaimed in the table
+                below rather than smoothed over.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">9 phases · OWASP Top 10 + WSTG</span>
+                <span class="chip chip--sec">RoE signed before any technical action</span>
+                <span class="chip chip--sec">Report: 20 sections, fixed finding card</span>
+                <span class="chip chip--ok">My own platform audited: 26 findings</span>
+                <span class="chip chip--warn">No client engagement claimed · nothing to anonymise yet</span>
+                <span class="chip chip--muted">Solo practice · no certifications held</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <p class="rule rule--sec reveal">Contents</p>
+
+            <nav class="toc reveal" aria-label="Case sections">
+
+                <a href="#problem">01 — The claim a stranger could check</a>
+                <a href="#is-and-is-not">02 — What this is, and what it is not</a>
+                <a href="#method">03 — The engagement flow</a>
+                <a href="#facts">04 — Measured facts, with the file for each</a>
+                <a href="#verify">05 — Verify it, or ask me for it</a>
+                <a href="#interview">06 — Interview questions this invites</a>
+                <a href="#limits">07 — Limits and residual risk</a>
+                <a href="#not-claiming">08 — What I am not claiming</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="problem">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">THE QUESTION</p>
+
+                    <h2>Can a one-person practice in Colombia deliver a security audit that a stranger could check?</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    That is the question this case answers, and it splits in two. The client work
+                    itself cannot be checked by a stranger, and not because it is confidential — there
+                    is none to check, and this page says so rather than implying otherwise. Everything
+                    around it can be: the
+                    written method, the deliverable format, the rules of engagement, the evidence
+                    handling policy, and — the part I think matters most — an audit of my own system
+                    carried out to the same standard and published with the failures in it.
+                </p>
+
+            </div>
+
+            <div class="prose reveal">
+
+                <p>
+                    A small business buying its first security assessment has two problems. It cannot
+                    tell from a proposal whether the seller will find anything real, and it cannot
+                    read the result if the seller is vague. So the deliverable is designed against
+                    both: every finding carries an identifier, a severity, the asset, the reproduction
+                    condition, redacted evidence, a technical impact, a business impact, a
+                    recommendation, the actual code-or-config change, a reference, and a state. The
+                    executive summary has to be readable by an owner who will not open the technical
+                    section, and the severity of a finding is adjusted by what the business actually
+                    loses, not by a CVSS vector alone.
+                </p>
+
+                <p>
+                    The uncomfortable half of this case is that I cannot show you the work, and the
+                    honest reason is simpler than confidentiality: there is no client report to keep
+                    confidential yet. My own evidence pack is blunt about its ceiling — it proves
+                    digital presence, a published offer and technical capacity, and its limits file
+                    states that it contains no paid-client artefacts and no third-party audit report.
+                    So the claim this page makes about delivered work is zero, and I would rather write
+                    that plainly than dress an unnamed sector up as an engagement. The confidentiality
+                    term still matters for the future: five years, no client name, capture or finding
+                    without written authorisation. The checkable proxy for how I would deliver is the
+                    audit I performed on my
+                    own product, which uses the same template, the same severity scale and the same
+                    control matrix, and which is written into dated files rather than into a slide.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="is-and-is-not">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">SCOPE OF THE SERVICE</p>
+
+                    <h2>A service, with a product attached to it. Not a scanner, and not a compliance certificate.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Four cards, because the misreadings here are predictable: that this is software
+                    you can buy, that a report is a certification, or that a tool did the work.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>What it is: assessment as a delivered service</h3>
+
+                    <p>
+                        Eight fixed-scope offerings, one source of truth for their prices and
+                        delivery windows, and a nine-phase flow that starts with a written asset list
+                        and ends with a retest against the original reproduction steps. The entry
+                        points are a passive public-surface diagnostic (3 days), an application audit
+                        (5 days) and a deep audit that adds the APIs the front end consumes, the
+                        JavaScript and the business logic (10 days). The scoping call is free and
+                        contains no technical testing at all.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>What it is: a written artefact someone can act on</h3>
+
+                    <p>
+                        The deliverable is a report, in English and Spanish, built from a 20-section
+                        template with a fixed finding card and a ten-item pre-delivery checklist.
+                        Alongside it, a control matrix that states for each control whether it is
+                        implemented, partial, absent, dependent on a provider, or simply unverified —
+                        with a file and line reference for the claim. The remediation lands in the
+                        client's repository as commits and configuration, not as advice in a PDF, and
+                        the matrix's rule is that a fix sitting in an unpushed commit is not a closed
+                        finding.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>What this is NOT</h3>
+
+                    <p>
+                        It is not a product and not an automated scanner. The practice's own
+                        methodology says the platform executes no automatic scans: the consultant
+                        runs the tests and validates them, and an unvalidated scan alert is not
+                        reported as a confirmed finding. It is not a compliance engagement — no ISO
+                        27001, no SOC 2, no local certification claim of any kind. It is not
+                        continuous: an audit is a point-in-time statement about the state of a system
+                        during an agreed window, and the state can change the following week. And the
+                        web app behind the practice is business infrastructure and evidence handling,
+                        not something sold as a scanning engine.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>Why the self-audit is on this page at all</h3>
+
+                    <p>
+                        Because it is the only audit artefact I am allowed to show. On 4 November
+                        2026 I assessed my own platform and the internal case system behind it —
+                        FastAPI web app, portal, payments, admin, evidence handling — and wrote the
+                        result up with file-and-line evidence: 26 findings, none critical, two high,
+                        seven medium, ten low, seven informational. Five days later I turned that into
+                        a 47-control matrix, and the matrix still carries ten rows that read "does not
+                        exist". Publishing my own open findings is the closest thing to a reference
+                        this case can offer.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="method">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">THE FLOW</p>
+
+                    <h2>Nine phases, and one hard gate: nothing technical happens before Annex A is signed.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Drawn by hand from <em>docs/empresa/04-metodologia-auditoria-web.md</em>, which
+                    splits the engagement into nine phases, and from the delivery guide in document
+                    08. The gate is not decoration: the first principle in the methodology is that no
+                    technical action is executed without the contract and the scope annex signed.
+                </p>
+
+            </div>
+
+            <div class="media-card media-card--sec reveal" style="margin-top:1.6rem">
+
+                <div class="card-media card-media--none">
+
+                    <svg viewBox="0 0 400 150" role="img" aria-label="Diagram of the engagement flow: four phases on the top row — scope, authorisation, evidence capture, findings — then three on the bottom row — control matrix, remediation, retest. A red gate sits between authorisation and evidence capture, meaning nothing runs until the scope annex is signed. A side box lists the stop rules: pause within fifteen minutes on a critical finding, no denial of service, no brute force against real accounts, exploitation chains limited to two steps, evidence destroyed thirty days after delivery. The retest box is marked as covering only the findings in the reference report.">
+                        <style>
+                            .bx{fill:none;stroke:#23282c}
+                            .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                            .tx{fill:#9aa0a4;font:500 8px "JetBrains Mono",monospace;letter-spacing:.07em}
+                            .hl{fill:#8cc6e8}
+                            .no{stroke:#b3271e;stroke-width:1;fill:none}
+                            .tt{fill:#626a6f;font:500 7px "JetBrains Mono",monospace;letter-spacing:.07em}
+                            .dash{stroke:#3a4147;stroke-dasharray:4 4;fill:none}
+                        </style>
+                        <rect class="bx" x="6" y="16" width="86" height="40"/>
+                        <text class="tx hl" x="12" y="30">1 SCOPE</text>
+                        <text class="tx" x="12" y="42">asset list</text>
+                        <text class="tt" x="12" y="52">exclusions + addenda</text>
+                        <path class="ln" d="M92 36h10"/>
+                        <rect class="bx" x="102" y="16" width="86" height="40"/>
+                        <text class="tx hl" x="108" y="30">2 AUTHORISE</text>
+                        <text class="tx" x="108" y="42">Annex A + NDA</text>
+                        <text class="tt" x="108" y="52">window · contacts</text>
+                        <path class="ln" d="M188 36h10"/>
+                        <rect class="bx" x="198" y="16" width="86" height="40"/>
+                        <text class="tx hl" x="204" y="30">3 EVIDENCE</text>
+                        <text class="tx" x="204" y="42">map + test</text>
+                        <text class="tt" x="204" y="52">SHA-256 custody</text>
+                        <path class="ln" d="M284 36h10"/>
+                        <rect class="bx" x="294" y="16" width="86" height="40"/>
+                        <text class="tx hl" x="300" y="30">4 FINDINGS</text>
+                        <text class="tx" x="300" y="42">reproduce, then</text>
+                        <text class="tt" x="300" y="52">grade: tech + biz</text>
+                        <path class="no" d="M194 8v14"/>
+                        <text class="tt" x="6" y="72">GATE: no technical action before the annex is signed</text>
+                        <path class="ln" d="M337 56v22H49v16"/>
+                        <text class="tt" x="252" y="72">report: EN + ES</text>
+                        <rect class="bx" x="6" y="94" width="86" height="40"/>
+                        <text class="tx hl" x="12" y="108">5 MATRIX</text>
+                        <text class="tx" x="12" y="120">per control:</text>
+                        <text class="tt" x="12" y="130">impl / partial / no</text>
+                        <path class="ln" d="M92 114h10"/>
+                        <rect class="bx" x="102" y="94" width="86" height="40"/>
+                        <text class="tx hl" x="108" y="108">6 REMEDIATE</text>
+                        <text class="tx" x="108" y="120">commits in the</text>
+                        <text class="tt" x="108" y="130">client repository</text>
+                        <path class="ln" d="M188 114h10"/>
+                        <rect class="bx" x="198" y="94" width="86" height="40"/>
+                        <text class="tx hl" x="204" y="108">7 RE-VERIFY</text>
+                        <text class="tx" x="204" y="120">same PoC again</text>
+                        <text class="tt" x="204" y="130">no new hunting</text>
+                        <path class="ln" d="M241 134v10H145v-10"/>
+                        <text class="tt" x="152" y="147">reopen if not closed</text>
+                        <rect class="dash" x="294" y="94" width="86" height="40"/>
+                        <text class="tx" x="300" y="108">STOP RULES</text>
+                        <text class="tt" x="300" y="120">pause 15 min · no DoS</text>
+                        <text class="tt" x="300" y="130">no PII · 2-step max</text>
+                    </svg>
+
+                    <span class="card-flag card-flag--sec">Dashed = limits the client sets in writing, not steps I take</span>
+
+                </div>
+
+            </div>
+
+            <p class="rule rule--sec reveal" style="margin-top:2.4rem">The practice's own working documents</p>
+
+            <pre class="file-tree reveal">
+izkuna/                              the practice's working tree · Chía, Cundinamarca · not a git repo
+├── <b>docs/empresa/</b>                 12 numbered documents, v1.0, dated 2026-11-05
+│   ├── 01-diagnostico-tecnico.md    the base of truth: architecture, capability, limits
+│   ├── 03-catalogo-servicios.md     the offer as the catalogue actually defines it
+│   ├── <b>04-metodologia-auditoria-web.md</b>   9 phases · 6 principles · 7 production rules
+│   ├── 05-metodologia-pentesting.md · 06-metodologia-auditoria-apis.md
+│   ├── <b>07-plantilla-informe.md</b>   20 sections · fixed finding card · 10-item QA list
+│   ├── 08-guia-remediacion-retesting.md   how a finding closes, and what a retest covers
+│   ├── 09-seguridad-operacional.md · 10-matriz-capacidades.md
+│   ├── <b>11-preguntas-dificiles.md</b>   due diligence: what to say when the answer is "no"
+│   └── entregables/                 snapshot + express + deep, ES and EN, html and pdf
+├── <b>izkutna-web/</b>                  the platform the practice runs on (FastAPI, private repo)
+│   ├── app/services/<b>catalog.py</b>   8 services · one source for price and delivery
+│   ├── app/services/<b>deliverable.py</b> renders the executive + technical report
+│   ├── app/templates/deliverables/  7 templates: html and md, plus the RoE
+│   ├── migrations/versions/         14 additive files, 0001 → 0014
+│   ├── app/routers/                 24 modules · 133 decorated routes
+│   ├── <b>contratos/</b>                  10 service contracts + anexos/nda-mutuo.md (drafts)
+│   └── tests/                       28 modules
+├── <b>AUDITORIA_SEGURIDAD_2026-11-04.md</b>   my own platform, audited: 26 findings, file:line evidence
+├── <b>MATRIZ_CONTROLES_2026-11-07.md</b>      47 controls · 20/14/10/3 · updated 2026-11-12
+├── <b>evidencias-izkuna/</b>            external evidence pack, captured 2026-11-13
+│   ├── datos/                       raw API answers, headers, TLS, DNS, junit, sha256
+│   ├── capturas/                    10 screenshots of public pages
+│   └── 00 … 09 md                   what is provable — and 07: what may not be claimed
+└── warroom/                          internal case platform: evidence, custody chain, TLP marking
+</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Why authorisation is a phase and not a formality</h3>
+
+                <p>
+                    Phase two establishes ownership or the right to test every asset on the list,
+                    records the exclusions, names the technical contact and the emergency contact,
+                    fixes the window and the timezone as <em>America/Bogota (UTC-5)</em>, and gets the
+                    client to confirm in writing that they hold the third-party permissions their
+                    stack implies — a CDN, a WAF, a cloud provider. A new asset discovered mid-window
+                    does not get tested; it gets an addendum. This is the phase where an ambiguous
+                    brief turns into a bounded one, and it is the reason the free scoping call contains
+                    no technical work at all.
+                </p>
+
+                <h3>What the stop rules are</h3>
+
+                <p>
+                    They are written down before testing, in the client's language and mine: no
+                    denial-of-service, flooding or load tests; no brute force or password spraying
+                    against real accounts; no modification of real data, no persistent test users, no
+                    malware; no access to end-customer data and no database dumps; exploitation
+                    chains capped at two steps, with anything longer needing additional written
+                    authorisation. On a critical finding, a sign of prior compromise, or any
+                    degradation of the service, testing pauses within fifteen minutes maximum and the
+                    client is called and emailed, and it does not resume until written authorisation
+                    comes back.
+                </p>
+
+                <h3>What happens to the evidence</h3>
+
+                <p>
+                    Test accounts and fictional data first. Where real personal data has to be
+                    viewed, the viewing is minimised and redacted in the report. Evidence is stored
+                    hashed with SHA-256 under restricted access, and the default is destruction thirty
+                    days after delivery unless a retest is contracted or a legal obligation holds. The
+                    report itself is kept twelve months and the minimum case file plus custody chain
+                    for five years — and my own methodology document flags, honestly, that the public
+                    privacy policy and the internal case-platform policy state longer periods, and that
+                    which one prevails has to be settled before signatures are exchanged. That
+                    unresolved conflict is in the limits section below rather than left out of it.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band" id="facts">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">MEASURED FACTS</p>
+
+                    <h2>Every number below is in a file, and the file is named.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Three sources of truth: the working documents under <em>D:\izkuna\</em>, the
+                    external evidence pack captured 2026-11-13, and live read-only requests I made
+                    against the practice's own public surface on 2026-11-30. Structural counts I
+                    measured myself with <em>ls</em> and <em>grep</em> on the tree. Where a figure
+                    could not be verified, the row says so instead of guessing.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Catalogue services</dt>
+                    <dd>8<small>7 priced · 1 quote-only</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Method phases</dt>
+                    <dd>9<small>gate after phase 2</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Self-audit findings</dt>
+                    <dd>26<small>0C · 2H · 7M · 10L · 7I</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Control rows</dt>
+                    <dd>47<small>20 impl · 14 partial · 10 none</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Test suite</dt>
+                    <dd>287<small>0 failures · 2 skipped</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Client reports published</dt>
+                    <dd>0<small>by design</small></dd>
+                </div>
+
+            </dl>
+
+            <div class="table-wrap reveal" style="margin-top:2rem">
+
+                <table class="matrix">
+
+                    <caption>Delivered-audit practice · sources: <em>AUDITORIA_SEGURIDAD_2026-11-04.md</em>,
+                        <em>MATRIZ_CONTROLES_2026-11-07.md</em> (reviewed 2026-11-08, updated 2026-11-12),
+                        <em>docs/empresa/</em> v1.0 dated 2026-11-05, <em>evidencias-izkuna/</em> captured
+                        2026-11-13, <em>izkutna-web/</em> working tree at commit b296b81, and my own
+                        read-only requests of 2026-11-30</caption>
+
+                    <thead>
+
+                        <tr>
+                            <th scope="col">What I claim</th>
+                            <th scope="col">What is actually in the file</th>
+                            <th scope="col">How you verify it</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <th scope="row">The offer is fixed-scope, not bespoke <span class="sev sev--ok">Live</span></th>
+                            <td>
+                                Eight services, defined once in <em>izkutna-web/app/services/catalog.py</em>
+                                as an 8-entry tuple with ids 1–8; id 8, Infrastructure Security Audit, is
+                                the only <em>quote_only</em> one. Delivery windows: 3 days for the
+                                Snapshot, 5 for Express, 10 for Deep, 2 for the retest, 7 for the SMB
+                                package. <em>evidencias-izkuna/03-OFERTA-Y-CATALOGO.md</em> lists the same
+                                eight with prices USD 300/500, 600/900, 1200/1800, 200/350.
+                            </td>
+                            <td><em>curl -sS https://izkuna.site/api/v1/services</em> — <em>"count":8</em> is the first field. I ran it on 2026-11-30 and got 8.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">The report has a fixed shape</th>
+                            <td>
+                                <em>docs/empresa/07-plantilla-informe.md</em>: a cover block plus 20
+                                numbered sections; a finding card of six tabulated fields (severity,
+                                CVSS, CWE, asset, state, detection date) and seven prose ones
+                                (description, evidence, technical impact, business impact,
+                                recommendation, remediation, references); a five-band severity scale;
+                                and a 10-item pre-delivery quality checklist.
+                            </td>
+                            <td>Count the headings and the checklist boxes in that one file; it is the shortest path to checking my process discipline.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Severity is not just CVSS <span class="sev sev--info">Weighted, declared</span></th>
+                            <td>
+                                The template's prioritisation method scores six factors with published
+                                weights — technical severity 30%, business impact 25%, exposure 15%,
+                                data sensitivity 10%, operational consequence 10%, remediation
+                                complexity 10% — and maps them to four action levels: P1 0–7 days, P2
+                                30 days, P3 90 days, P4 at client capacity. The document also states the
+                                weights are a guide, not an automatic formula.
+                            </td>
+                            <td>Read section 15.1 of the template. The weights must sum to 100 — that is a five-second check.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">A sample deliverable exists and is labelled fictional</th>
+                            <td>
+                                <em>izkuna.site/sample-report</em> serves three artefacts in one page:
+                                Exposure Snapshot (5 exposed assets), Web Security Audit Express (7
+                                findings: 1 high, 4 medium, 1 low, 1 informational) and Web Security
+                                Audit Deep (11 findings: 1 critical, 2 high, 4 medium, 3 low, 1
+                                informational, matrix printed as "top risks 5 of 11"). Sizes I measured
+                                on 2026-11-30, as served: the index page 20,944 B, the EN deliverable
+                                18,226 B, the ES deliverable 18,842 B, the two PDFs 191,522 B and
+                                193,186 B. The archived copies under
+                                <em>docs/empresa/entregables/public/</em> are 26,765 B and 27,381 B for
+                                the same two PDFs — the served HTML is a smaller build, so both numbers
+                                are here rather than the flattering one.
+                            </td>
+                            <td>SHA-256 of all four public artefacts is published in <em>evidencias-izkuna/04-EVIDENCIA-TECNICA.md</em>; recompute with <em>sha256sum</em>.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">The sample cannot be mistaken for a client <span class="sev sev--ok">Provably fictional</span></th>
+                            <td>
+                                Every address in the sample sits in 203.0.113.0/24 — the RFC 5737
+                                documentation range — and every hostname ends in <em>.test</em>, the
+                                reserved TLD: five of each in the served EN file. Each of the three
+                                deliverables carries its own "Sample · Fictional data" flag and a
+                                sentence stating that the assets, addresses and findings are invented
+                                and only illustrate the format.
+                            </td>
+                            <td><em>curl -sS https://izkuna.site/static/docs/izkuna-sample-report-en.html | grep -oE "203\.0\.113\.[0-9]+|[a-z-]+\.test" | sort -u</em> — five TEST-NET-3 addresses and one reserved <em>.test</em> hostname, so nothing in the sample is routable.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">The rules of engagement are public documents</th>
+                            <td>
+                                <em>evidencias-izkuna/02-PRESENCIA-DIGITAL.md</em> records 20 public
+                                paths answering HTTP 200 on 2026-11-13, including <em>/legal/terms</em>,
+                                <em>/legal/privacy</em>, <em>/legal/dpa</em>, <em>/legal/roe</em>,
+                                <em>/legal/data-deletion</em>, <em>/security</em>, <em>/trust-center</em>
+                                and <em>/.well-known/security.txt</em>. On 2026-11-30 I re-checked the
+                                home page, the two API endpoints, <em>/sample-report</em> and
+                                <em>security.txt</em>: all 200.
+                            </td>
+                            <td>Request them yourself. The RoE page is the text a client signs before any test runs.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Contracts exist as drafts, not as advice <span class="sev sev--med">Not lawyer-reviewed</span></th>
+                            <td>
+                                <em>izkutna-web/contratos/</em> holds 10 service contracts (00 scoping
+                                through 09 SMB package) plus <em>anexos/nda-mutuo.md</em>. Each carries
+                                object, deliverables, methodology, RoE, obligations, IP, data
+                                protection, price, termination and a signature checklist. Both the
+                                commercial evidence file and the limits file state plainly that these
+                                are working drafts needing review by a Colombian lawyer, and that the
+                                operator is a natural person with no NIT.
+                            </td>
+                            <td>Ask me to open the contracts directory. The "no NIT" line is in the documents themselves, not in my summary of them.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">The platform behind the service is real, and measured</th>
+                            <td>
+                                My own counts on the tree: 14 additive migration files
+                                (<em>0001_baseline_schema</em> → <em>0014_admin_audit_user_agent</em>),
+                                24 router modules carrying 133 decorated routes (74 GET, 59 POST), 23
+                                service modules, 7 deliverable templates, 28 test files with 289
+                                top-level test functions. The recorded run of 2026-11-13 collected 287
+                                tests, 0 failures, 0 errors, 2 skipped, in 380.121 seconds, exit code 0.
+                            </td>
+                            <td>Local tree, private repo — so this is a screen-share item. Ask me to run <em>pytest -q --co | tail</em> live and to diff 289 definitions against 287 collected.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">The test figure I publish is a dated run, not today's tree <span class="sev sev--info">Deliberate</span></th>
+                            <td>
+                                287 collected versus 289 <em>def test_</em> in the current tree. The whole
+                                difference sits in one file: <em>tests/test_public.py</em> has 33 test
+                                functions now and 31 in the recorded JUnit. The tree moved after the run
+                                that produced the number in the evidence pack.
+                            </td>
+                            <td>Compare <em>evidencias-izkuna/datos/pytest-junit.xml</em> with a grep over <em>tests/</em>. A stale number is still a number, but it has to carry its date.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">I audited my own platform, and published the bad rows</th>
+                            <td>
+                                <em>AUDITORIA_SEGURIDAD_2026-11-04.md</em>: line 6 carries the result —
+                                0 critical, 2 high, 7 medium, 10 low, 7 informational, i.e. 26 findings,
+                                each with an <em>file:line</em> location. Coverage is mapped against all ten OWASP
+                                Top 10:2025 categories and 17 ASVS 5.0 level 2 chapters, with
+                                "no aplica" written where it does not apply. The two highs were third-party
+                                script tags without integrity attributes on authenticated pages, and a
+                                websocket that did not check the write permission.
+                            </td>
+                            <td>Sum the finding rows in section 3 of that file and check them against the result line. The arithmetic is the point.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">…and turned it into a control matrix that admits absence</th>
+                            <td>
+                                <em>MATRIZ_CONTROLES_2026-11-07.md</em> has 47 control rows in three
+                                families — confidentiality 21, integrity 15, availability 11 — and the
+                                summary table is 20 implemented, 14 partial, 10 "does not exist", 3
+                                provider-dependent or unverified. The legend also states that a control
+                                sitting in an unpushed commit does not count as closed.                            </td>
+                            <td>The summary table is at the top of the file; the three family rows must add up to 47.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Individual findings, and the state each is really in</th>
+                            <td>
+                                <strong>C-08</strong> encryption of secrets at rest: "does not exist" in
+                                the 2026-11-08 snapshot (an admin TOTP seed stored in a plain column, a
+                                desktop config file readable by anyone with disk access); the 2026-11-12
+                                update moves it to partial — TOTP now sealed with an
+                                <em>enc:v1:</em> encrypt-then-MAC envelope — while documents and evidence
+                                remain unencrypted at the application layer.
+                                <strong>I-14</strong> security alerting: "does not exist", Sentry optional
+                                and error-only; G-04 closes part of it with SMTP mail for SEV1 events,
+                                admin auth failures, CSRF, rate limits and payment signature or amount
+                                mismatches, with a 15-minute cooldown per type.
+                                <strong>I-13</strong> log retention: partial, admin audit purge at 365
+                                days, security events at 30, invoked at startup rather than by a
+                                scheduler.
+                                <strong>C-21</strong> the unauthenticated payment-status oracle: fixed in a
+                                commit and explicitly marked "not deployed" in the matrix, then deployed
+                                with the rest of the release on 2026-11-12.
+                            </td>
+                            <td>Rows C-08, C-21, I-13 and I-14 plus the "Actualización 2026-11-12" table in the same file. Note that the tables deliberately keep the older snapshot state as a record.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Client engagements delivered <span class="sev sev--high">Not claimed</span></th>
+                            <td>
+                                Zero on this page. No name, domain, registration number, contact, sector
+                                label, finding count or severity distribution appears here because no
+                                engagement is asserted. The reason is on the record: the package I keep
+                                for external review contains no paid-client artefacts and no
+                                third-party audit report — <em>evidencias-izkuna/06-PORTAFOLIO-Y-PROYECTOS.md</em>
+                                closes that section with "no hay clientes pagos ni auditorías a terceros
+                                en este paquete" and its limits line adds that the portfolio does not
+                                demonstrate paid clients, revenue or real audit outcomes. The commercial
+                                file adds that a published launch price evidences an offer, not a sale.
+                                The confidentiality term — five years, no client name, capture or finding
+                                without written authorisation — is the rule that will govern the first
+                                one, not the reason nothing is listed today.
+                            </td>
+                            <td>This row is unverifiable in one direction only: you cannot be shown a report that does not exist to be shown. Everything else on this table is checkable without me, which is why the self-audit carries the evidentiary weight instead.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">What the public surface says about its own security posture</th>
+                            <td>
+                                <em>/api/v1/status</em> answers <em>operational</em>, version 0.2.0,
+                                environment production — and <em>last_security_review: null</em>, both in
+                                the 2026-11-13 capture and in my 2026-11-30 request. Live response
+                                headers on 2026-11-30: CSP with a per-request nonce and
+                                <em>frame-ancestors 'none'</em>, no <em>unsafe-inline</em> or
+                                <em>unsafe-eval</em> in <em>script-src</em>, HSTS
+                                <em>max-age=31536000; includeSubDomains; preload</em>, X-Frame-Options
+                                DENY, nosniff, a restrictive Permissions-Policy, strict-origin referrer.
+                            </td>
+                            <td>Ask the site yourself. The null field is the interesting one: the endpoint advertises a review date it does not have.</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p class="footnote reveal" style="margin-top:1.2rem">
+                Deliberately absent from this table: any client name, host, registration number or
+                contact, any finding count or severity distribution for a client engagement, the number
+                of paying clients, revenue, and any figure whose
+                source file I could not open. Where I could not measure, the page says "not published"
+                rather than producing a number.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="verify">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">VERIFY</p>
+
+                    <h2>Half of this page you can check in five minutes without talking to me.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Everything in the first block is a read-only request against the practice's own
+                    public surface — the only infrastructure I am allowed to probe without permission
+                    is my own. The second block is what requires my tree, and the third is what no
+                    amount of checking will get you.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.6rem">
+<span class="cmt"># live, read-only, my own public surface — re-run these and compare with the table</span>
+curl -sS -o /dev/null -w "home %{http_code}\n"  https://izkuna.site/
+curl -sS https://izkuna.site/api/v1/services  | head -c 80      <span class="cmt"># "count":8 — the catalogue is one source</span>
+curl -sS https://izkuna.site/api/v1/status                       <span class="cmt"># operational, 0.2.0, last_security_review: null</span>
+curl -sS -o /dev/null -w "sample %{http_code} %{size_download}B\n" https://izkuna.site/sample-report
+
+<span class="cmt"># the security headers the case claims</span>
+curl -sS -D - -o /dev/null https://izkuna.site/ \
+  | grep -iE "^(strict-transport|content-security|x-frame|x-content|permissions-policy|referrer-policy)"
+
+<span class="cmt"># prove the sample report is fictional rather than trusting my prose:</span>
+<span class="cmt"># addresses must all be RFC 5737 TEST-NET-3, hostnames all in the reserved .test TLD</span>
+curl -sS https://izkuna.site/static/docs/izkuna-sample-report-en.html | grep -oE "203\.0\.113\.[0-9]+" | sort -u
+curl -sS https://izkuna.site/static/docs/izkuna-sample-report-en.html | grep -oE "[a-z-]+\.test" | sort -u
+
+<span class="cmt"># the fictional-data notice has to be in every one of the deliverables</span>
+curl -sS https://izkuna.site/sample-report | grep -ci "fictional"        <span class="cmt"># → 5</span>
+
+<span class="cmt"># integrity: fetch what production serves and compare with the 2026-11-13 manifest</span>
+curl -sS -o en.pdf  https://izkuna.site/static/docs/izkuna-sample-report-en.pdf
+curl -sS -o en.html https://izkuna.site/static/docs/izkuna-sample-report-en.html
+sha256sum en.pdf en.html
+<span class="cmt">#   en.pdf  795e14ba1b7aaacc…   matches evidencias-izkuna/04-EVIDENCIA-TECNICA.md exactly</span>
+<span class="cmt">#   en.html 0cc60b0ddb96c68a…   does NOT: the manifest recorded 889a18631b65ff3c… and the</span>
+<span class="cmt">#         local design master is 9264b5429e1cafc0…, so the HTML twin was rebuilt after the</span>
+<span class="cmt">#         capture and the recorded digest went stale. The PDFs did not drift; the HTML did.</span>
+<span class="cmt">#         That is an open integrity gap of my own, found while writing this page.</span>
+
+<span class="cmt"># the rules of engagement a client signs, in public, before any testing</span>
+curl -sS -o /dev/null -w "%{http_code}\n" https://izkuna.site/legal/roe
+curl -sS https://izkuna.site/.well-known/security.txt</pre>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># requires my tree — I will run these on a screen share, since the repo is private</span>
+ls izkutna-web/migrations/versions/*.py | wc -l        <span class="cmt"># 14 — additive only, nothing drops a column</span>
+ls izkutna-web/app/routers/*.py | wc -l                <span class="cmt"># 24 modules</span>
+grep -rh "^@router\." izkutna-web/app/routers/*.py | wc -l  <span class="cmt"># 133 routes: 74 GET, 59 POST</span>
+grep -c "Service(" izkutna-web/app/services/catalog.py <span class="cmt"># 8 services, 7 priced + 1 quote_only</span>
+ls izkutna-web/tests/test_*.py | wc -l                 <span class="cmt"># 28 files</span>
+grep -rh "^def test_" izkutna-web/tests/*.py | wc -l   <span class="cmt"># 289 definitions vs 287 recorded collected</span>
+ls izkutna-web/contratos/[0-9]*.md | wc -l             <span class="cmt"># 10 contracts, plus anexos/nda-mutuo.md</span>
+grep -cE '^\| [CIA]-[0-9]{2} \|' MATRIZ_CONTROLES_2026-11-07.md      <span class="cmt"># 47 control rows</span>
+grep -n "Resultado" AUDITORIA_SEGURIDAD_2026-11-04.md  <span class="cmt"># line 6: 0C · 2H · 7M · 10L · 7I</span>
+
+<span class="cmt"># the retest claim, checked against code rather than against the report text:</span>
+<span class="cmt"># every finding in my own audit cites a file and a line, so a fix has to move that line</span>
+grep -n "chat.write" warroom/app/routers/warroom_ws.py
+grep -n "assert_production_database_tls" izkutna-web/app/main.py</pre>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># what I will not hand over, and why — this is the service, not an obstacle</span>
+<span class="cmt">#</span>
+<span class="cmt">#  · a client report, an annex A, a signed contract or a capture of a client system:</span>
+<span class="cmt">#    the confidentiality term runs five years from delivery and the template forbids</span>
+<span class="cmt">#    publishing the client name, screenshots or findings without written authorisation.</span>
+<span class="cmt">#  · .env, database dumps, admin views, provider keys, SMTP credentials, or any URL</span>
+<span class="cmt">#    with credentials embedded. The evidence pack's own instructions say the same: those</span>
+<span class="cmt">#    files are never sent, because a leaked audit artefact is a second incident.</span>
+<span class="cmt">#  · an invoice, a client count, or a revenue figure. Nothing</span>
+<span class="cmt">#    in the published pack evidences them, and the commercial evidence file states that it</span>
+<span class="cmt">#    proves a published offer, not a sale.</span>
+<span class="cmt">#</span>
+<span class="cmt"># what I can do instead: walk the sample deliverable section by section, show the</span>
+<span class="cmt"># self-audit and the control matrix side by side, and run the reproduction steps of an</span>
+<span class="cmt"># open finding of mine until it fails closed.</span></pre>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="interview">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">INTERVIEW</p>
+
+                    <h2>What a security hiring manager actually asks about client work.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Not "can you find an IDOR" — that is tested elsewhere on this site. Service
+                    delivery invites judgement questions, and the ones below are the ones that would
+                    legitimately worry me in the interviewer's chair.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q1</span>
+
+                    <h3>"This is a service page with no client report on it. Why should I believe any of this?"</h3>
+
+                    <p>
+                        You should not have to, on that row, so the row claims nothing: no engagement
+                        count, no sector, no anonymised client. My own evidence pack says the package I
+                        keep for external review holds no paid-client artefacts and no third-party audit
+                        report, and I am not going to convert that absence into "confidential". The
+                        service has never had to keep a client report private; it has not had one yet.
+                        What is on this page instead is the verifiable perimeter — a nine-phase method
+                        written down before it was sold, a
+                        20-section report template, a sample deliverable that proves its own
+                        fiction with reserved addresses, and a self-audit of my own platform that
+                        reports 26 findings and admits ten controls do not exist. The confidentiality
+                        term — five years, no client name, capture or finding without written
+                        authorisation — is real and is already written into the template; it just does
+                        not explain the empty row. If delivered work is decisive for you, ask me for a
+                        live walkthrough of the format on the sample, or for the reference call once
+                        there is a client who has agreed to one. I would rather lose the point than
+                        invent a number to win it.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q2</span>
+
+                    <h3>"A client will not fix the high finding. What do you actually do?"</h3>
+
+                    <p>
+                        First I check whether my severity is defensible in their terms, because a
+                        finding that says "high" without a business consequence will lose every
+                        internal argument the client's engineer has to have. The card therefore forces
+                        both: technical impact and what process, data, obligation or revenue is
+                        exposed. Then I put the state in the report as <em>open</em> with an owner and
+                        a date, and I ask for a written risk acceptance from the contact named in the
+                        scope annex. Their decision, their signature, my record — that is a legitimate
+                        outcome and I document it as one. I do not re-test it silently, I do not
+                        publish anything, and I do not dress the report up by moving it to "accepted"
+                        in a way that makes the risk disappear. The uncomfortable part is real: I am a
+                        solo consultant and the person who decides whether a finding is fixed is also
+                        the person who pays me. The check on that pressure is not my discretion, it is
+                        that every finding carries the reproduction condition, so their engineer can
+                        prove me right or wrong without reading a word I wrote.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q3</span>
+
+                    <h3>"The client says 'just test everything we have'. How do you handle that scope?"</h3>
+
+                    <p>
+                        I treat that sentence as a request I cannot yet act on, and the conversation
+                        turns it into a list: exact applications, domains, environments and flows,
+                        each with ownership or authorisation confirmed in writing, exclusions written
+                        next to them, and a third-party confirmation for anything behind a CDN, a WAF
+                        or a cloud provider I have no standing with. Anything not on the list is out;
+                        a new asset mid-window needs an addendum, not my judgement. I also say plainly
+                        what is never in scope by default — denial of service, social engineering,
+                        physical access, internal networks, mobile apps. The reason I am strict here is
+                        that "everything" is how you end up testing the login page for three days and
+                        calling it coverage; and because testing an asset the client does not own is
+                        not a scoping error, it is an incident. If the honest answer to a small budget
+                        is that everything cannot be covered, the answer is the passive diagnostic
+                        first, and the decision it enables.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q4</span>
+
+                    <h3>"How do you stop yourself from inflating severity to justify the invoice?"</h3>
+
+                    <p>
+                        Three mechanisms, and only one of them is my judgement. A finding is not
+                        reportable until it has been reproduced with the minimal proof of concept —
+                        scanner output that I did not validate is not a finding, it is noise I chose
+                        not to sell. Severity is a band, and priority is separately computed from six
+                        weighted factors, so an "easy to fix" finding on a critical flow is not
+                        downgraded by the arithmetic; my own template says explicitly that a critical
+                        finding with massive impact must not be degraded because the fix is cheap. And
+                        the distribution is reported as it comes: when I audited my own product, the
+                        result was 0 critical, 2 high, 7 medium, 10 low, 7 informational, and one of
+                        the two highs was graded high rather than critical because it needs a
+                        compromised CDN or package to fire — low exploitability, critical impact. That
+                        is the same reasoning I apply on a client system, and it cuts against the
+                        incentive, which is the point.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q5</span>
+
+                    <h3>"Your own product needed an audit with 26 findings and ten missing controls. Why would I trust your work on someone else's?"</h3>
+
+                    <p>
+                        Because of what the matrix does with those ten. Each row states the state, the
+                        evidence at file and line, the gap, and a priority; the file's own maintenance
+                        rule is that a control in an unpushed commit is not closed until it is pushed
+                        and, where relevant, deployed and confirmed against production. So the C-21
+                        payment-status oracle reads "fixed in commit eeb3408, not deployed" in the
+                        2026-11-08 snapshot, and only flips when the release went out on 2026-11-12 with
+                        the readiness endpoint and HSTS preload verified on the live site. A clean audit of
+                        my own system would tell you nothing except that I wrote it. What tells you
+                        something is that I kept the open rows open in the document, dated the
+                        snapshot, and did not overwrite the 2026-11-08 states when the 2026-11-12
+                        update arrived. The same document is also explicit about what it is not: not a
+                        certification, not a compliance opinion, and not ISO 27001 or SOC 2.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q6</span>
+
+                    <h3>"One person, no certifications, no second reviewer. What happens when you are wrong, or unavailable?"</h3>
+
+                    <p>
+                        All three are true. Nothing is awarded: eJPT is in preparation and OSCP is in
+                        progress. There is a public tension in this that I am not going to smooth
+                        over — the practice's own about page still reads "eJPT certified", the limits
+                        file in my evidence pack flags that sentence as unverifiable because no
+                        Credly link or downloadable certificate backs it, and its instruction to me
+                        was to remove or qualify the phrase. That correction is still outstanding on
+                        that site, and this page does not repeat the claim. There is no 24/7 bench,
+                        so windows are booked in advance
+                        and the engagement document says who is responsible for what. When I am wrong,
+                        the report is written so that being wrong is cheap to demonstrate: reproduction
+                        steps, redacted request and response, the exact asset, and a state field the
+                        client can move. My own quality checklist ends with "the report was reviewed by
+                        a second person", and on a one-person practice that is the box I cannot tick
+                        honestly — my substitute is re-running the reproduction cold, days later,
+                        against the same accounts, which is better than nothing and worse than a peer.
+                        I would rather you priced that limitation in now than discovered it in a
+                        finding you did not expect.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="limits">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LIMITS AND RESIDUAL RISK</p>
+
+                    <h2>What these engagements cannot prove, even when they go perfectly.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    The first block is the one a reviewer will want to hold against the page. The rest
+                    are the ones I would want a client to read before signing.
+                </p>
+
+            </div>
+
+            <div class="callout callout--warn reveal">
+
+                <h3>No client report appears here, and the reason is that there is no client report to keep out</h3>
+
+                <p>
+                    A published deliverable would name a company, a domain, a technology stack and a
+                    set of unfixed weaknesses, and the confidentiality term would forbid publishing
+                    those without written authorisation. That rule has never had to be applied here:
+                    the evidence pack I maintain for external review contains no client artefacts at
+                    all — no orders, no emails, no personal data — because there are no paid clients and
+                    no third-party audits in it. So this page describes a process and a published
+                    self-audit, and nothing numeric about client work. Anyone who needs proof of
+                    delivered engagements has exactly two options today: a live walkthrough of the
+                    format using the sample deliverable, or the self-audit of my own platform, which is
+                    the only complete audit artefact that exists to publish. A reference call becomes a
+                    third option once there is a client who has agreed to one. I am not going to
+                    paper over that with a finding count.
+                </p>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>What an assessment cannot establish</h3>
+
+                <p>
+                    It is a point-in-time statement about the state of a system during an agreed
+                    window, and the state can change the day after. It does not certify the absence of
+                    vulnerabilities, does not certify regulatory compliance, and does not include
+                    remediation, deployment or monitoring unless bought separately. Coverage is
+                    bounded by what the client gave me: the quality of the result depends on the test
+                    accounts, roles and information they provided, and an Express audit does not
+                    include APIs the application does not consume. A deep audit is not a source-code
+                    review. And the exclusion list is written into the report rather than left to
+                    inference — denial of service, social engineering, physical access, internal
+                    networks and mobile applications are out unless separately scoped.
+                </p>
+
+                <h3>A passing retest means less than people think</h3>
+
+                <p>
+                    The retest service covers the findings in the reference report and nothing else; it
+                    deliberately does not hunt for new ones. So "all findings closed" is a statement
+                    about a list, not about a system, and the closing section of every report has to
+                    say so in the client's own terms. My own matrix is the clearest example of the gap
+                    this leaves between a control that exists and a control that operates: the web
+                    purge of security events is implemented but invoked only at application start, and
+                    the admin audit table has a declared two-year policy with no purge behind it at all.
+                </p>
+
+                <h3>Process risks I have not closed</h3>
+
+                <ul>
+
+                    <li>
+                        <strong>Retention terms contradict each other.</strong> The methodology destroys
+                        evidence thirty days after delivery, keeps the report twelve months and the
+                        case file five years; the document itself flags that the public privacy policy
+                        and the internal case-platform policy state longer periods, and that which
+                        prevails must be agreed before signature. Until it is, I cannot promise a
+                        client a single deletion date.
+                    </li>
+
+                    <li>
+                        <strong>The commercial scaffolding is unreviewed.</strong> Ten contracts and an
+                        NDA are working drafts that have not been through a Colombian lawyer; liability
+                        insurance is not in place; the operator is a natural person without a NIT, so a
+                        client that needs a legal entity for procurement will fail at that step.
+                    </li>
+
+                    <li>
+                        <strong>The practice is a single point of failure.</strong> One person executes,
+                        so a window that slips is a window that moves, and there is no 24/7 escalation
+                        path to sell honestly.
+                    </li>
+
+                    <li>
+                        <strong>The deliverable generator is a template, not a scanner.</strong> Reports
+                        render from a structured findings file into executive and technical templates.
+                        It guarantees format consistency and nothing about detection quality, and the
+                        capability matrix says the artefacts are produced from an example rather than
+                        from an automated engine.
+                    </li>
+
+                    <li>
+                        <strong>The client-facing references are behind my own practice.</strong> The
+                        methodology document a client reads names OWASP Top 10 (2021), WSTG and ASVS
+                        4.0.3 level 1; the audit I actually ran on my own platform was written against
+                        Top 10:2025 and 17 chapters of ASVS 5.0 level 2. Same discipline, newer
+                        baseline, and the published document has not caught up with it.
+                    </li>
+
+                    <li>
+                        <strong>My own surface is not a good advert yet.</strong> At the matrix snapshot,
+                        secrets at rest were unencrypted, alerting did not exist, backups were proven
+                        locally but had never run against a real repository, the site ran on a single
+                        free-plan instance with no RTO or RPO defined, and the status endpoint reports
+                        <em>last_security_review: null</em>. The 2026-11-12 update moves some of that —
+                        TOTP sealed, SEV1 alerting by mail, the body limit deployed — and leaves the
+                        rest open: no agreed backup target that has actually run, no RTO or RPO, and a
+                        status field that is still null. None of it is a claim I would want to make on
+                        a client's behalf.
+                    </li>
+
+                </ul>
+
+                <h3>Secrets, credentials and personal data</h3>
+
+                <p>
+                    Nothing on this page is quoted from a credential. During preparation I confirmed
+                    that one directory in the practice's working tree holds an SSH private key and its
+                    public half alongside a plaintext password file for a backup transport, and that
+                    environment files in the application tree hold provider and payment keys; I read
+                    only enough of each to classify it, and no value, fragment or credentialed URL from
+                    any of them is reproduced here. The same rule applies to client material: no
+                    <em>.env</em>, no database, no admin screenshot, no client email leaves the
+                    engagement folder. Where a finding concerns a secret, this page and every report
+                    name the class of the secret and the location, never the content — which is also
+                    what the evidence-handling rules in the methodology require.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="not-claiming">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">NON-CLAIMS</p>
+
+                    <h2>What I am not claiming on this page.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Written as a list because a portfolio page fails quietly when a reader finds the
+                    overreach themselves.
+                </p>
+
+            </div>
+
+            <div class="callout reveal">
+
+                <ul>
+
+                    <li><strong>No certifications.</strong> eJPT in preparation, OSCP in progress, nothing awarded, no CPE/CISSP/OSWE, and no training credential implied.</li>
+
+                    <li><strong>No CVEs, no bug-bounty IDs, no disclosure hall-of-fame.</strong> Nothing of that kind exists in my records.</li>
+
+                    <li><strong>No client identity.</strong> No name, domain, registration number, NIT, contact person or contact detail — and no sector label either, because there is no engagement behind any of those fields.</li>
+
+                    <li><strong>No client outcome figures.</strong> No finding counts, severity distributions, remediation rates or timelines for client engagements, because no engagement is claimed and I cannot cite a file for one.</li>
+
+                    <li><strong>No client count, no sales, no revenue.</strong> The commercial evidence in the pack proves a published offer and a working checkout, and states that it proves no sales and no demand.</li>
+
+                    <li><strong>No compliance certification.</strong> Not ISO 27001, not SOC 2, not a local sector certification; my own control matrix says "do not state it" in its assertions table.</li>
+
+                    <li><strong>No claim that anything I audited is secure.</strong> Including my own platform, which is why the matrix publishes ten absent controls.</li>
+
+                    <li><strong>The sample report is not a client case.</strong> Its company, assets, addresses and findings are invented, and every address in it is in a reserved documentation range.</li>
+
+                    <li><strong>No tool claim.</strong> The web app and the internal case platform are business and evidence infrastructure. They run no scans, and nothing on this page should be read as a scanner substitute.</li>
+
+                    <li><strong>No team, no office, no policies, no 24/7 cover.</strong> One practitioner operating as a natural person from Chía, Cundinamarca.</li>
+
+                </ul>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">PRIMARY SOURCES</p>
+
+                    <h2>The files behind every figure on this page.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Local paths, not links: the platform repository is private, and the audit documents
+                    are kept out of version control on purpose. I will open any of them on screen.
+                </p>
+
+            </div>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>The method</h4>
+                    <p><em>docs/empresa/04-metodologia-auditoria-web.md</em> — 9 phases, 6 principles, the production-testing rules, the evidence-handling deadlines, the per-modality deliverables and the 9-item quality control list.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>The deliverable format</h4>
+                    <p><em>docs/empresa/07-plantilla-informe.md</em> — 20 sections, the 13-part finding card, the 5-band severity scale, the 6-factor weighting, and the three worked examples that are marked fictional and must not be reused with a real client.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Closing findings</h4>
+                    <p><em>docs/empresa/08-guia-remediacion-retesting.md</em> — how to read a finding, the six-factor ordering, correction patterns per class, and what a retest covers and refuses to cover.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>The self-audit</h4>
+                    <p><em>AUDITORIA_SEGURIDAD_2026-11-04.md</em> — 785 lines, 26 findings with file:line evidence, trust-boundary table, OWASP Top 10:2025 coverage and 17 ASVS 5.0 L2 chapters.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>The control matrix</h4>
+                    <p><em>MATRIZ_CONTROLES_2026-11-07.md</em> — 233 lines, 47 controls, the 2026-11-12 update table, the assertions I will and will not make, and the prioritised closure plan.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>The external evidence pack</h4>
+                    <p><em>evidencias-izkuna/</em> — 10 numbered files plus raw captures, dated 2026-11-13: API answers, headers, TLS, DNS, the JUnit run, 10 screenshots and a SHA-256 manifest of the whole set.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>The limits file</h4>
+                    <p><em>evidencias-izkuna/07-LIMITES-Y-DECLARACIONES.md</em> — what may not be claimed: no company, no NIT, no client counts, no revenue, no unverified credential, no third-party audit evidence in the pack.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>The practice's own code</h4>
+                    <p><em>izkutna-web/</em> at commit <em>b296b81</em> — 14 migrations, 24 router modules, 133 routes, 28 test files, 8 catalogue entries, 10 draft contracts, 7 deliverable templates.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>What is not there</h4>
+                    <p>No client report, no signed scope annex, no client correspondence, no credential value, no invoice. If a sentence on this page needed one of those to be true, the sentence would not be there.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--sec">NEXT STEP</p>
+
+            <h2>Walk the method with me, then try to break the process.</h2>
+
+            <p>
+                Run the read-only checks above against the live site: the catalogue count, the status
+                endpoint with its empty review field, the security headers, the reserved addresses that
+                prove the sample is fictional. Then I will open the self-audit and the control matrix
+                side by side, and we can argue about the parts that hurt — a high finding a client
+                refused to fix, an ambiguous scope, a severity I would have been tempted to inflate, and
+                the ten rows in my own matrix that say the control does not exist yet.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item" href="../../security.html">
+                    <span class="social-label"><b>All case files</b><span>security.html — six cases, one page</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="https://izkuna.site/sample-report" target="_blank" rel="noopener noreferrer">
+                    <span class="social-label"><b>The sample deliverable</b><span>Snapshot, Express and Deep — fictional data, labelled</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../about.html">
+                    <span class="social-label"><b>About</b><span>Two tracks, and the certifications I do not hold</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../index.html">
+                    <span class="social-label"><b>Home</b><span>Games track and the rest</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Email me</a>
+
+                <a href="../../security.html" class="button button-secondary">Back to security cases</a>
+
+                <a href="./index-es.html" class="button button-secondary" lang="es">Versión en español</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="../../games.html">Games</a>
+            <a href="../../security.html">Security</a>
+            <a href="../../writing.html">Writing</a>
+            <a href="../../about.html">About</a>
+            <a href="../../security-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../../js/main.js"></script>
+
+</body>
+</html>

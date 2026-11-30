@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Reading a 10-column grid to a screen reader | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="How the board state in KISPAT: DEAD SPACE becomes a sentence: two sr-only live regions, an announcement order, on-demand reading on R, strings that refuse to announce a false zero, and the honest admission that none of it has been checked with a real screen reader.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Reading a 10-column grid to a screen reader">
+    <meta property="og:description" content="A 200-cell board is a picture until you decide what the sentence is. The templates, the order, the live-region tricks, and the limits I have not closed.">
+    <meta property="og:image" content="https://kispatiznui.github.io/assets/img/deadspace/03-board-tutorial.jpg">
+    <meta property="og:url" content="https://kispatiznui.github.io/writing/screen-reader-grid.html">
+
+    <meta property="article:published_time" content="2026-11-21">
+
+    <link rel="alternate" hreflang="es" href="./screen-reader-grid-es.html">
+    <link rel="alternate" hreflang="en" href="./screen-reader-grid.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="../index.html"   class="nav-link">Home</a>
+            <a href="../games.html"    class="nav-link">Games</a>
+            <a href="../security.html" class="nav-link nav-link--sec">Security</a>
+            <a href="../writing.html"  class="nav-link nav-link--sec active" aria-current="page">Writing</a>
+            <a href="../about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="screen-reader-grid.html" aria-current="true" lang="en">EN</a>
+                <a href="screen-reader-grid-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+<main id="main">
+
+    <section class="page-hero page-hero--game">
+
+        <div class="container">
+
+            <p class="eyebrow">WRITING · GAME DESIGN · ACCESSIBILITY</p>
+
+            <h1>
+                Reading a 10-column grid
+                <br>
+                <span>to a screen reader.</span>
+            </h1>
+
+            <p class="page-intro">
+                DEAD SPACE is played on a 10 × 20 board whose whole language is spatial: walls, gaps,
+                an advancing collapse row, aligned holes that drain. A screen reader cannot read a
+                position, so somebody has to decide what the <em>sentence</em> is — which facts, in
+                which order, in which tense. This is that decision, the code that carries it out, and
+                the part of it I have not verified.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--game">KISPAT: DEAD SPACE v1.3.2</span>
+                <span class="chip chip--game">a11y layer</span>
+                <span class="chip chip--muted">8 min read</span>
+                <span class="chip chip--muted">21 November 2026</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <nav class="toc reveal" aria-label="Contents">
+
+                <a href="#sentence">1 · Someone has to pick the sentence</a>
+                <a href="#regions">2 · Two live regions, not one</a>
+                <a href="#order">3 · The announcement order</a>
+                <a href="#templates">4 · Templates that refuse to lie</a>
+                <a href="#tests">5 · The same object the tests assert</a>
+                <a href="#controls">6 · Eleven keys and five switches</a>
+                <a href="#limits">7 · What has not been checked</a>
+                <a href="#next">8 · Next three things</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="sentence">1 · Someone has to pick the sentence</h2>
+
+                <p class="lead">
+                    Two thousand cells, four states each, plus two timers and a quota. As a picture
+                    that is legible in a glance. As a stream it is twenty thousand words, and nobody
+                    can play from that.
+                </p>
+
+                <p>
+                    The first draft of the accessibility layer did the obvious thing: describe the
+                    cursor's neighbourhood. "Column 4, row 12. Wall above. Infection to the right." It
+                    was technically accurate and useless, because the puzzle is not local — the whole
+                    point of SPREAD is where the rings are relative to each other and to the phase
+                    timer.
+                </p>
+
+                <p>
+                    So the description moved from geometry to state. The player gets the quantities the
+                    game itself reasons about — oxygen, active infection, contained, turns, objective,
+                    phase, presence — and only then the mechanic-specific facts, and only then the
+                    optional layers. Cells are mentioned when they are the actionable residue ("marks
+                    at …"), not as a map.
+                </p>
+
+                <p>
+                    The help text is the design statement. It is shipped verbatim in seven languages;
+                    here is the Spanish original from
+                    <span class="mono">src/i18n/translations/es.js:266</span> and its English
+                    counterpart at <span class="mono">en.js:253</span>:
+                </p>
+
+                <div class="code">
+<span class="cmt">/* es.js:266 */</span>
+<span class="val">"Tablero táctico por turnos. Usa las flechas para mover el cursor o la
+ selección y pulsa R para escuchar el estado completo. El estado se
+ anuncia también al terminar cada turno."</span>
+
+<span class="cmt">/* en.js:253 */</span>
+<span class="val">"Turn-based tactical board. Use the arrow keys to move the cursor or
+ selection and press R to hear the full state. State is also announced
+ at the end of each turn."</span>
+</div>
+
+                <p>
+                    Three commitments packed into that sentence, and each one is a design cost.
+                    <em>The state is complete</em> — so it has to fit in a breath, which forces a hard
+                    edit on what counts as state. <em>You can ask for it on demand</em> — so the read
+                    must be idempotent and re-triggerable. <em>You also get it unprompted</em> — so it
+                    must not interrupt, which is why the announcement fires at end of turn rather than
+                    on each of the ten actions that produced it.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="regions">2 · Two live regions, not one</h2>
+
+                <p>
+                    The HUD renders two visually hidden nodes (<span class="mono">src/ui/hud.js:609-623</span>):
+                </p>
+
+                <div class="code">
+&lt;div id="game-status"  class="sr-only" role="status"
+     aria-live="polite" aria-atomic="true"&gt;&lt;/div&gt;
+
+&lt;div id="board-status" class="sr-only" role="status"
+     aria-live="polite" aria-atomic="true"&gt;&lt;/div&gt;
+</div>
+
+                <p>
+                    Two regions because the two rhythms differ: <span class="mono">game-status</span>
+                    tracks session state as it changes, <span class="mono">board-status</span> carries
+                    the on-demand read and the end-of-turn summary. Merging them means the player's
+                    deliberate <span class="mono">R</span> press competes with incidental updates for
+                    the same polite queue.
+                </p>
+
+                <p>
+                    <span class="mono">aria-atomic="true"</span> is not decoration. A live region
+                    without it announces only the changed nodes, and my announcement is one long
+                    sentence where any word can change — partial announcement reads like a sentence
+                    with words missing, which is worse than nothing.
+                </p>
+
+                <p>
+                    The non-obvious part is what happens on a <span class="mono">R</span> press. The
+                    reader announces a region when its content <em>changes</em>. Press R twice with the
+                    state unchanged and the second write is textually identical, so a naive
+                    implementation is silent — and silence reads as "the key is broken". So the node is
+                    emptied first and refilled on the next tick
+                    (<span class="mono">src/ui/hud.js:799-815</span>, 40 ms):
+                </p>
+
+                <div class="code">
+<span class="cmt">/* Lectura bajo demanda. Se limpia el nodo antes de escribir
+   para que el lector vuelva a anunciar aunque el estado no
+   haya cambiado entre dos pulsaciones. */</span>
+
+boardStatus.textContent = ''
+announceTimer = setTimeout(() =&gt; { boardStatus.textContent = text }, 40)
+</div>
+
+                <p>
+                    The pending timer is cleared before the new one is set, so mashing the key produces
+                    one announcement rather than a queue of them. That 40 ms is a compromise, not a
+                    measurement: short enough to feel immediate, long enough that the empty write and
+                    the filled write land as two separate mutations. I would not defend the number in
+                    front of a screen-reader user — which is the subject of §7.
+                </p>
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media card-media--none" role="img" aria-label="Diagram: the same state object feeds three consumers - the visual HUD, the board-status live region read by the screen reader, and the unit tests that assert on the produced sentence.">
+
+                        <svg viewBox="0 0 400 150" role="presentation" focusable="false" style="width:94%; height:auto;">
+                            <g font-family="JetBrains Mono, monospace" font-size="8" fill="currentColor">
+                                <rect x="130" y="14" width="140" height="30" fill="currentColor" fill-opacity=".16"></rect>
+                                <text x="140" y="27" fill-opacity=".9">latestStats (one object)</text>
+                                <text x="140" y="38" fill-opacity=".5">turn end · stats event</text>
+
+                                <path d="M150 44l-40 24M200 44v24M250 44l40 24" stroke="currentColor" stroke-opacity=".45" fill="none"></path>
+
+                                <rect x="40" y="70" width="110" height="30" fill="none" stroke="currentColor" stroke-opacity=".45"></rect>
+                                <text x="48" y="83" fill-opacity=".8">HUD render</text>
+                                <text x="48" y="94" fill-opacity=".5">bars · labels · telegraphs</text>
+
+                                <rect x="160" y="70" width="80" height="30" fill="none" stroke="currentColor" stroke-opacity=".45"></rect>
+                                <text x="167" y="83" fill-opacity=".8">announceBoard</text>
+                                <text x="167" y="94" fill-opacity=".5">clear → 40 ms → write</text>
+
+                                <rect x="250" y="70" width="110" height="30" fill="none" stroke="currentColor" stroke-opacity=".45"></rect>
+                                <text x="258" y="83" fill-opacity=".8">unit tests</text>
+                                <text x="258" y="94" fill-opacity=".5">assert the sentence</text>
+
+                                <text x="40" y="118" fill-opacity=".6">One producer, three consumers. Writing the</text>
+                                <text x="40" y="129" fill-opacity=".6">announcement forced the state object to be</text>
+                                <text x="40" y="140" fill-opacity=".6">explicit enough to assert on.</text>
+                                <text x="250" y="118" fill-opacity=".45">923/923 green</text>
+                                <text x="250" y="129" fill-opacity=".45">measured 2026-11-30</text>
+                            </g>
+                        </svg>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">THE PART THAT PAID FOR ITSELF</p>
+
+                        <p>
+                            The accessibility layer did not just widen the audience; it forced a single
+                            explicit "describe the state" function where the HUD had previously grown
+                            scattered DOM writes. The sentence has to be assembled from data, and data
+                            you can assemble you can test.
+                        </p>
+
+                        <p class="footnote">Hand-drawn from <span class="mono">src/a11y/boardStatus.js</span> (374 lines), not a screenshot.</p>
+
+                    </figcaption>
+
+                </figure>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="order">3 · The announcement order</h2>
+
+                <p>
+                    <span class="mono">describeBoardStatus()</span> returns a space-joined list of
+                    segments. The order is not alphabetical by field and not the order the mechanics
+                    were implemented in; it is severity-first — what kills you, then what you are
+                    doing about it, then what is optionally happening.
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>Segment order in <span class="mono">src/a11y/boardStatus.js:252-373</span></caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Position</th>
+                                <th scope="col">Segment</th>
+                                <th scope="col">Template key</th>
+                                <th scope="col">Answers</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <th scope="row">1</th>
+                                <td>Base session state</td>
+                                <td><span class="mono">a11y.status.base</span></td>
+                                <td>Am I about to die, and how far am I from the objective?</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">2</th>
+                                <td>Reality stability</td>
+                                <td><span class="mono">a11y.status.reality</span></td>
+                                <td>Does the session end on another meter too?</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">3</th>
+                                <td>Interference · rejection</td>
+                                <td><span class="mono">hud.interference.*</span></td>
+                                <td>Did the world just refuse one of my actions?</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">4</th>
+                                <td>Presence delta</td>
+                                <td><span class="mono">a11y.status.presenceDetail</span></td>
+                                <td>What changed, and what is the next threshold?</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">5</th>
+                                <td>Active mechanic block</td>
+                                <td><span class="mono">spread · descent · shift · shiftPreview</span></td>
+                                <td>Where is my cursor and what does the board owe me?</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">6</th>
+                                <td>Manifestation</td>
+                                <td><span class="mono">a11y.status.manifestation</span></td>
+                                <td>How close is the thing I have to contain?</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">7</th>
+                                <td>Optional layers</td>
+                                <td>echo · tide · rifts · membrane</td>
+                                <td>Only present if the layer is enabled at all</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    Position 5 is where the grid actually appears, and it is deliberately narrow. For
+                    SPREAD the segment is
+                    <span class="mono">"Cursor en columna {x}, fila {y}. Muros restantes {walls}. Marcas
+                    en {cells}."</span> — cursor, remaining walls, marked cells. Not "column 4 row 12
+                    is empty". A player can hold three numbers and a list of coordinates; nobody holds
+                    two hundred cells.
+                </p>
+
+                <p>
+                    The DESCENT segment carries the clock that matters most and is the one I tuned
+                    hardest, because the collapse row is where the game kills you:
+                    <span class="mono">"Posición en columna {x}, fila {y}. Colapso en {turns} turnos,
+                    fila {row}."</span> Position first, then the deadline with its row. In English:
+                    <span class="mono">"Collapse in 2 turns, row 1"</span>. Two facts in a fixed order,
+                    because the player is holding them in their head while deciding.
+                </p>
+
+                <p>
+                    The optional layers at position 7 are the cheapest part of the design and the most
+                    frequently argued about. All four start disabled in
+                    <span class="mono">src/settings/settingsDefaults.js</span>, so the default
+                    announcement is short: a player who never enables the membrane never hears the word
+                    membrane. The cost is that the layers are invisible in the audio channel, which is
+                    the same discovery problem I have with the on-screen help text — the tutorial copy
+                    describes mechanics that are off by default (finding C2 in the playability
+                    evaluation), and the accessibility layer inherits that gap rather than fixing it.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="templates">4 · Templates that refuse to lie</h2>
+
+                <p>
+                    Two rules govern the numbers that reach the sentence, and both exist because a
+                    rounded figure can change meaning.
+                </p>
+
+                <ul>
+
+                    <li>
+                        <strong>A rounded value never decides a state.</strong> Above the reality
+                        descriptor, <span class="mono">src/a11y/boardStatus.js:35</span> states the
+                        rule: "El porcentaje redondeado no determina el estado ni puede anunciar un cero
+                        falso" — a rounded percentage does not determine state and may not announce a
+                        false zero. The mechanism is one line of
+                        <span class="mono">roundPercent()</span>
+                        (<span class="mono">src/ui/format.js:42-48</span>): with
+                        <span class="mono">{ keepNonZero: true }</span> it uses
+                        <span class="mono">Math.ceil</span> instead of
+                        <span class="mono">Math.round</span>, and the comment there says why — it is for
+                        "the only bar where 0 % reads as death: live oxygen must not display 0 %". 0.4 %
+                        oxygen is not 0 %; announcing zero to a player who is still alive tells them the
+                        session is over.
+                    </li>
+
+                    <li>
+                        <strong>Empty is a word, not a blank.</strong>
+                        <span class="mono">formatCells()</span> returns an em dash when the list is
+                        empty. Without it the sentence ends "...Marcas en ." and the player cannot tell
+                        whether there are no marks or whether the announcement broke. Silence and
+                        nothing are different answers, and a template has to be able to say "nothing".
+                    </li>
+
+                </ul>
+
+                <p>
+                    Both rules sit on one shared formatting module
+                    (<span class="mono">src/ui/format.js</span>: one clock, one rounding, one signed
+                    formatter) so that the number the screen reader speaks is literally the number the
+                    HUD prints. The alternative — two formatters that agree today — is the standard way
+                    an accessible UI drifts into lying.
+                </p>
+
+                <p>
+                    The same module also fixes dates: a save's timestamp used a hard-coded
+                    <span class="mono">dd/mm/yyyy</span> even in the English build, and the UI round of
+                    2026-11-21 moved it to <span class="mono">Intl.DateTimeFormat</span> keyed to the
+                    active language. Small, but it is exactly the class of bug produced by an interface
+                    written from one native speaker's assumptions.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="tests">5 · The same object the tests assert</h2>
+
+                <p>
+                    The announcement is a pure function of the state object, which makes it testable in
+                    a way that "the board looks readable" is not.
+                    <span class="mono">tests/unit/a11y.test.js</span> asserts on the produced sentence
+                    in both languages:
+                </p>
+
+                <div class="code">
+<span class="cmt"># Spanish path</span>
+assert.match(text, /Colapso en 2 turnos, fila 1/)
+<span class="cmt"># English path</span>
+assert.match(text, /Collapse in 2 turns, row 1/)
+</div>
+
+                <p>
+                    There is also the case I added after writing the first version: an empty-stats
+                    call must still produce a grammatical sentence rather than
+                    <span class="mono">undefined</span> interpolated into the middle of one. That test
+                    has caught two real regressions, both from mechanics that stopped filling a field
+                    when their layer was off.
+                </p>
+
+                <p>
+                    The suite stood at 902/902 unit tests on 2026-11-21, when the UI accessibility round
+                    closed, and at 923/923 when I re-measured on 2026-11-30. Those are counts of
+                    assertions in a DOM-built test runner, and they establish one thing: the sentence is
+                    assembled correctly from the state I feed it. They do not establish that the
+                    sentence is <em>usable</em>.
+                </p>
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media">
+
+                        <img
+                            src="../assets/img/deadspace/03-board-tutorial.jpg"
+                            alt="Dead SPACE during the SHIFT test: the 10-column board on the left, a two-column HUD on the right reading oxygen, stability, infection, objective, turns and presence, and a tutorial panel below describing the drain rule."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">Every value in this frame has to survive being read linearly</span>
+                        <span class="media-credit">Own build</span>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">WHAT THE SCREEN ALREADY KNOWS</p>
+
+                        <p>
+                            This is the state the sentence is generated from: oxygen percentage, active
+                            and contained infection, objective against quota, turns against par, presence,
+                            the incoming row and its column. The visual design had to order these
+                            numbers for a glance; the announcement orders the same ones for an ear. The
+                            two orderings are different decisions and I made them twice.
+                        </p>
+
+                        <p class="card-note card-note--sec">
+                            Not shown: the four <span class="mono">progressbar</span> roles on the HUD
+                            bars, the thirteen <span class="mono">role="dialog"</span> modals, and the
+                            two sr-only regions that carry this text. All verified in the DOM.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="controls">6 · Eleven keys and five switches</h2>
+
+                <p>
+                    The keyboard layer is data-driven, which was not planned as an accessibility
+                    feature and turned out to be one. Eleven actions, each a remappable binding in
+                    <span class="mono">src/settings/settingsDefaults.js</span>, including
+                    <span class="mono">readBoard: 'KeyR'</span> — the read-aloud call is a first-class
+                    action rather than a hidden debug hook, so it is remappable and it appears in the
+                    controls screen like everything else.
+                </p>
+
+                <p>
+                    Five accessibility toggles ship, all defaulting to off:
+                    <span class="mono">reducedFlashes</span>,
+                    <span class="mono">reducedMotion</span>,
+                    <span class="mono">highContrast</span>,
+                    <span class="mono">assisted</span>,
+                    <span class="mono">assistedWindows</span>. Off by default is a decision I can argue
+                    for (the intended look is the look most players should get) and one I would argue
+                    against (a player who needs high contrast has to find a switch before the thing
+                    that hurts them stops). The honest position: I would add a first-run prompt that
+                    reads the OS <em>prefers-reduced-motion</em> and <em>prefers-contrast</em> media
+                    features, and I have not done it. Related gap, same root cause: finding C8 records
+                    that the browser language is never consulted — the game starts in Spanish because
+                    <span class="mono">system.language</span> defaults to
+                    <span class="mono">'es'</span>, and the <span class="mono">navigator.language</span>
+                    signal is simply not read.
+                </p>
+
+                <p>
+                    What is structurally right: thirteen modals carry
+                    <span class="mono">role="dialog"</span> with focus containment and an
+                    <span class="mono">aria-labelledby</span> target, four HUD bars expose
+                    <span class="mono">progressbar</span> with an up-to-date
+                    <span class="mono">aria-valuenow</span>, and the UI round of 2026-11-21 counted zero
+                    remaining native <span class="mono">confirm()</span> calls. That last one matters
+                    more than it sounds: a native dialog is browser chrome, it is not translated, it is
+                    not styled, and it escapes the whole announcement system.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--sec">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="limits">7 · What has not been checked</h2>
+
+                <p>
+                    This section is the reason the note is worth publishing. From my own audit document,
+                    verbatim, in the accessibility section's summary:
+                </p>
+
+                <blockquote>
+                    "La accesibilidad se verificó por DOM y regiones vivas en E2E, <strong>no con un
+                    lector de pantalla real</strong> (NVDA/VoiceOver/Narrator)."
+                </blockquote>
+
+                <p>
+                    Everything above is verified in the DOM and by unit tests. No session has been run
+                    with a real screen reader and a real user. So the correct claim is: the semantics
+                    are present and correct; the experience is unverified. Those are different sentences
+                    and I keep them apart in writing.
+                </p>
+
+                <p>The concrete open items:</p>
+
+                <ul>
+
+                    <li>
+                        <strong>End-to-end coverage is deferred, not passing.</strong> The E2E directory
+                        has 19 spec files and 151 tests; the last fully documented pass was 147/151, and
+                        the suite is postponed by my own decision rather than by a blocker. The
+                        accessibility spec (<span class="mono">tests-e2e/a11y-controls.spec.js</span>)
+                        checks that the regions exist and receive text — which is DOM truth, not reader
+                        truth.
+                    </li>
+
+                    <li>
+                        <strong>Non-text contrast fails today.</strong> Text contrast passes in the
+                        measured pairs (wall 4.71:1, infection 3.06:1), but the decorative borders that
+                        carry meaning do not: 1.31:1 on wall boundaries and 1.89:1 on the cursor marker
+                        against a 3:1 target for non-text elements. Open item D-1. High contrast mode is
+                        the mitigation and it is a switch the player has to know exists.
+                    </li>
+
+                    <li>
+                        <strong>UI scale stops at 120 %</strong> (D-2), which is below what low-vision
+                        users commonly run. The reason is structural, not lazy: scaling is implemented
+                        as <span class="mono">zoom</span> on the app root, and past that point the
+                        full-screen layouts start clipping.
+                    </li>
+
+                    <li>
+                        <strong>One layer ignores reduced motion, on purpose</strong> (D-5). The reality
+                        layer's animation does not read the
+                        <span class="mono">reducedMotion</span> setting; I decided its motion is
+                        information rather than decoration. That is a defensible judgement and it is
+                        also the kind of judgement an accessibility reviewer should get to overrule.
+                    </li>
+
+                    <li>
+                        <strong>Language coverage numbers in my own notes disagree.</strong> Counting the
+                        shipped catalog today gives 600 keys in each of
+                        <span class="mono">es.js</span> and <span class="mono">en.js</span>. My design
+                        notes variously quote 634, 637 and 641 for the same catalog. Seven languages are
+                        wired (EN, ES, FR, PT, ZH, KO, JA) and a coverage gate keeps them aligned, but a
+                        composite-key check is still open — the blind spot
+                        <span class="mono">[practice.up]</span> was fixed in
+                        <span class="mono">src/ui/practice.js:86-97</span>, the general gate is not.
+                        When my own documentation cannot agree on a count, the count is not a fact yet.
+                    </li>
+
+                </ul>
+
+                <p>
+                    One more, because it is the failure mode I have actually seen: automated tests were
+                    run on SwiftShader, where bloom is disabled by the software renderer. Any visual
+                    claim from that environment is a claim about a different game. Performance figures
+                    in the same documents come from one 2013 laptop with Intel HD graphics. Both are
+                    stated as such where they are quoted.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="next">8 · Next three things</h2>
+
+                <ol>
+
+                    <li>
+                        <strong>One recorded NVDA session on Windows</strong>, the reader most likely to
+                        be used with this game, playing DESCENT and SHIFT. Not an audit — a recording, so
+                        I can hear the announcement order fail in the places where it does. The
+                        <span class="mono">R</span> re-trigger behaviour and the 40 ms are the first two
+                        things I would want that session to falsify.
+                    </li>
+
+                    <li>
+                        <strong>Fix D-1 before adding anything.</strong> Raising the non-text contrast of
+                        wall boundaries and the cursor marker to 3:1 is a palette problem, not an
+                        architecture problem, and it is the one item on this list that currently fails a
+                        published criterion rather than merely lacking evidence.
+                    </li>
+
+                    <li>
+                        <strong>Read the OS signals at first run</strong> — prefers-reduced-motion,
+                        prefers-contrast, and the browser language that C8 says is never consulted. Three
+                        settings the platform already knows and the game throws away.
+                    </li>
+
+                </ol>
+
+                <p>
+                    If one sentence survives from this note it is the unfashionable one: writing the
+                    announcement is a design task, not a compliance task. Deciding that "collapse in two
+                    turns, row one" comes before the cursor position is the same kind of decision as
+                    deciding what a tutorial teaches first — and once you have made it explicitly, you
+                    can finally test it.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Related</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Game design</span>
+                            <span class="chip chip--muted">Turn economy</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="containment-loop.html">
+                                Designing a turn clock that punishes standing still
+                            </a>
+                        </h3>
+
+                        <p>
+                            The mechanics whose deadlines this announcement has to compress into one
+                            sentence, and what they cost in readability.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>9 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Engineering</span>
+                            <span class="chip chip--muted">Shipping</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="ship-the-installer.html">
+                                Shipping a browser game as a Windows installer
+                            </a>
+                        </h3>
+
+                        <p>
+                            The other half of "it works in my environment": builds, payloads, and the
+                            seven-language catalog that a coverage test keeps honest.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>10 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Project</span>
+                            <span class="chip chip--muted">Games track</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="../games.html#dead-space">
+                                KISPAT: DEAD SPACE — the project page
+                            </a>
+                        </h3>
+
+                        <p>
+                            Stack, gates, the eleven remappable actions and the full list of what the
+                            game does not do.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Track</dt>
+                        <dd>Games</dd>
+
+                        <dt>Version</dt>
+                        <dd>1.3.2</dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--game">NEXT STEP</p>
+
+            <h2>If you use a screen reader, start at §7.</h2>
+
+            <p>
+                The claim I can defend is that the semantics and the strings are in place and asserted
+                by tests. The claim I cannot make is that it plays well aloud. If the second one
+                interests you, the honest list of what has not been checked is the best place to
+                disagree with me.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">Email me</a>
+
+                <a href="../games.html" class="button button-secondary">Go to the games track</a>
+
+                <a href="../writing.html" class="button button-secondary">All writing</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="../games.html">Games</a>
+            <a href="../security.html">Security</a>
+            <a href="../writing.html">Writing</a>
+            <a href="../about.html">About</a>
+            <a href="screen-reader-grid-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+<script src="../js/main.js"></script>
+
+</body>
+</html>

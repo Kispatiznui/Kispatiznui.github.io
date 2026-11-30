@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Designing a turn clock that punishes standing still | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Why KISPAT: DEAD SPACE charges the player for every turn: the collapse row every two turns, the oxygen drain that makes waiting lethal, and what an active clock costs a puzzle game in readability. Numbers from the design audit and the playability evaluation.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Designing a turn clock that punishes standing still">
+    <meta property="og:description" content="A puzzle about patience has to make doing nothing a losing move. How DEAD SPACE's turn and oxygen clocks do that, and what it costs in readability.">
+    <meta property="og:image" content="https://kispatiznui.github.io/assets/img/deadspace/03-board-tutorial.jpg">
+    <meta property="og:url" content="https://kispatiznui.github.io/writing/containment-loop.html">
+
+    <meta property="article:published_time" content="2026-11-30">
+
+    <link rel="alternate" hreflang="es" href="./containment-loop-es.html">
+    <link rel="alternate" hreflang="en" href="./containment-loop.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="../index.html"   class="nav-link">Home</a>
+            <a href="../games.html"    class="nav-link">Games</a>
+            <a href="../security.html" class="nav-link nav-link--sec">Security</a>
+            <a href="../writing.html"  class="nav-link nav-link--sec active" aria-current="page">Writing</a>
+            <a href="../about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="containment-loop.html" aria-current="true" lang="en">EN</a>
+                <a href="containment-loop-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--game">
+
+        <div class="container">
+
+            <p class="eyebrow">WRITING · GAME DESIGN</p>
+
+            <h1>
+                Designing a turn clock
+                <br>
+                <span>that punishes standing still.</span>
+            </h1>
+
+            <p class="page-intro">
+                DEAD SPACE is a turn-based containment puzzle about patience. Patience games have
+                a structural problem: the correct move is often to wait, and if waiting is free the
+                game stops being a puzzle and becomes a solver. This is the note on how I made
+                doing nothing cost the player, what the three clocks actually do, and what the fix
+                took out of the game in readability.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--game">KISPAT: DEAD SPACE v1.3.2</span>
+                <span class="chip chip--game">Turn economy</span>
+                <span class="chip chip--muted">9 min read</span>
+                <span class="chip chip--muted">30 November 2026</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <nav class="toc reveal" aria-label="Contents">
+
+                <a href="#problem">1 · The degenerate strategy</a>
+                <a href="#clocks">2 · Three clocks, three different jobs</a>
+                <a href="#cost">3 · What a move actually costs</a>
+                <a href="#readability">4 · The readability bill</a>
+                <a href="#disclosure">5 · Four layers, off by default</a>
+                <a href="#measurement">6 · Measuring instead of opining</a>
+                <a href="#open">7 · What is still open</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="problem">1 · The degenerate strategy</h2>
+
+                <p class="lead">
+                    The board is 10 columns by 20 rows. Infection sits in cells. The player has one
+                    job: get infection into a state where it stops being a source. That is a
+                    containment problem, and containment problems have an obvious optimal shape —
+                    surround the thing, then look at what you did.
+                </p>
+
+                <p>
+                    The first version of the game let you do exactly that, and it was dull. A pure
+                    turn-based puzzle with no clock rewards the player who reads the whole state
+                    before committing. Reading the whole state is free. So the game's difficulty
+                    collapsed into a single question — can you find the sequence — and once found,
+                    execution had no tension. I had written a solver with a cosmetic layer on top.
+                </p>
+
+                <p>
+                    The fix is not "add a timer that runs in real seconds", which would destroy the
+                    turn-based premise. The fix is to make the passage of <em>game</em> time cost
+                    something, and to make the game clock advance on its own even when the player
+                    does nothing. Concretely, in the descent test the shaft loses one row every two
+                    turns, and the player standing in the row that is about to go is dead:
+                </p>
+
+                <div class="code">
+<span class="cmt">/* tutorial.descent.down — in-game text, Spanish original */</span>
+"Muévete una casilla por turno. Baja con S o con la flecha abajo:
+ <span class="val">el pozo colapsa una fila cada 2 turnos</span>."
+
+<span class="cmt">/* tutorial.descent.down.hint */</span>
+"<span class="val">Cada movimiento consume 1 de O₂ y un turno</span>.
+ <span class="val">No te quedes en la fila que va a colapsar</span>."
+                </div>
+
+                <p>
+                    Those two sentences are the whole design argument. The first gives the player the
+                    rule. The second tells them that the rule has a position they must not be in. A
+                    player who stops to think is a player who is still standing somewhere, and
+                    "somewhere" is now a variable.
+                </p>
+
+                <p>
+                    The death condition is `player.y &lt;= nextCollapseRow - 1`
+                    (<span class="mono">src/core/mechanics/DescentMechanic.js:341-348</span>). The
+                    collapse row becomes a wall. So the shaft is not just shortening — it is
+                    shortening <em>toward</em> you, and the space you were using to think about the
+                    problem is the space being deleted.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="clocks">2 · Three clocks, three different jobs</h2>
+
+                <p>
+                    There are three independent decay clocks in the game and they are deliberately
+                    not the same clock, because each one punishes a different kind of passivity.
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>The three clocks and what each one punishes</caption>
+
+                        <thead>
+                            <tr>
+                                <th>Clock</th>
+                                <th>Rate</th>
+                                <th>What it punishes</th>
+                                <th>Source</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td>Oxygen</td>
+                                <td>0.8 per second passive, doubled below 30</td>
+                                <td>Not acting at all: roughly 106 seconds of real time to asphyxia</td>
+                                <td><span class="mono">src/survival/oxygen.js:3,13,34-48</span></td>
+                            </tr>
+                            <tr>
+                                <td>Collapse row</td>
+                                <td>One row every two turns</td>
+                                <td>Standing still in a place you should have left</td>
+                                <td><span class="mono">DescentMechanic.js:210-232</span></td>
+                            </tr>
+                            <tr>
+                                <td>Infection propagation</td>
+                                <td>Global interval 5 000 ms, phase multiplier 1.6 / 1 / 0.75</td>
+                                <td>Starting a containment you will not finish</td>
+                                <td><span class="mono">src/infection/infection.js:3</span>, <span class="mono">sessionConfig.js:34-38</span></td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    The third one is the one that surprised me. Propagation runs on real seconds, and
+                    only <span class="mono">WALL</span> cells are infectable —
+                    <span class="mono">EMPTY</span> is not
+                    (<span class="mono">src/core/cellTypes.js:68,53</span>). So the global timer
+                    does not grow infection in open space at all. It eats the walls the player just
+                    placed. Which means a containment ring that is not closed inside the propagation
+                    interval reopens itself.
+                </p>
+
+                <p>
+                    That turns surrounding into a race. I measured it rather than guessing: in a live
+                    run through the campaign menu, my first attempt to close a ring failed because
+                    the two walls placed on turn one were already <span class="mono">INFECTED</span>
+                    by the time I read the board. The second attempt closed all four walls in 2.1
+                    seconds of real time and the rule behaved the way the unit test predicted. The
+                    audit's own correction to my earlier claim is worth quoting: "waiting costs
+                    something" is true (0.8 O₂ per second, doubled under 30), and "waiting produces a
+                    move" is also false — you can die with one turn played.
+                </p>
+
+                <blockquote>
+                    Surrounding is a race against a five-second clock, not a considered decision.
+                    That is a different verb for the player, and I did not choose it deliberately —
+                    I found it by measuring.
+                </blockquote>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="cost">3 · What a move actually costs</h2>
+
+                <p>
+                    Each of the three tests has its own action economy, and the numbers are small
+                    enough to write down in full:
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>Per-test economy, quota and par turns (<span class="mono">src/session/sessionConfig.js:19-23</span>)</caption>
+
+                        <thead>
+                            <tr>
+                                <th>Test</th>
+                                <th>Action</th>
+                                <th>O₂ cost</th>
+                                <th>O₂ return</th>
+                                <th>Quota</th>
+                                <th>Par</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td>SPREAD</td>
+                                <td>2 walls per turn</td>
+                                <td>1 per wall</td>
+                                <td>+3 per containment</td>
+                                <td>8</td>
+                                <td>24</td>
+                            </tr>
+                            <tr>
+                                <td>DESCENT</td>
+                                <td>one cell per turn</td>
+                                <td>1 per move</td>
+                                <td>+4 per seal</td>
+                                <td>5</td>
+                                <td>26</td>
+                            </tr>
+                            <tr>
+                                <td>SHIFT</td>
+                                <td>slide a row</td>
+                                <td>1 per slide</td>
+                                <td>+8 per row drained</td>
+                                <td>2</td>
+                                <td>30</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    Read the SPREAD row again and you will see the bug in my own design. Two walls
+                    cost 2 oxygen; one containment returns 3. Containment pays more than enclosing
+                    costs, so in SPREAD oxygen is surplus, not pressure. The resource that gives the
+                    game its name almost never bites. I have that written as a finding (R3 in the
+                    playability evaluation) with a medium cost attached, and I have not fixed it,
+                    because changing it moves the balance of the tutorial, the practice mode and
+                    every session already tuned to it.
+                </p>
+
+                <p>
+                    SHIFT has the opposite hole, and it is worse. Draining a column returns +8 oxygen
+                    per row with no cap, and the drain refills the top with entirely empty rows,
+                    which immediately satisfy the three-hole threshold again. So the resource that is
+                    supposed to limit you renews itself. The audit calls it P2: "oxygen in SHIFT stops
+                    being a clock."
+                </p>
+
+                <p>
+                    There is also a turn budget on screen — <span class="mono">TURNOS 4 / 30</span> —
+                    and I want to be honest about it, because it is the weakest link in the whole
+                    clock argument. <span class="mono">parTurns</span> travels to the end screen as a
+                    metric and nowhere else
+                    (<span class="mono">src/core/game.js:2472</span>). No limit, no score, no
+                    objective condition. It promises a duration that nothing measures or defends.
+                    Showing a number that has no consequence is a design debt I shipped deliberately
+                    and have not yet decided how to pay: either the par becomes a soft constraint
+                    with a visible consequence, or it stops being printed.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="card-grid card-grid--two reveal">
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media">
+
+                        <img
+                            src="../assets/img/deadspace/03-board-tutorial.jpg"
+                            alt="DEAD SPACE in the SHIFT test at turn 4 of 30: oxygen 88%, two active infections, objective 0 of 2, and the containment tutorial panel reading ALINEA TRES HUECOS."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">SHIFT · turn 4 / 30</span>
+                        <span class="media-credit">Own build</span>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">THE HUD UNDER PRESSURE</p>
+
+                        <p>
+                            Everything the clock decides has to arrive on this screen. Left column:
+                            OXÍGENO 88%, ESTABILIDAD 100%, INFECCIÓN 2 active / 0 contained,
+                            OBJETIVO 0 / 2, TURNOS 4 / 30, PRESENCIA 5%. Right column, the mechanic's
+                            own state: FILA 12, FILAS CONGELADAS 2, FILA NUEVA EN 2, ENTRANTE
+                            COLUMNA 6 · INFECTADA, DRENAJE / SPACE.
+                        </p>
+
+                        <p class="card-note card-note--sec">
+                            The tutorial panel is open on step 3 of 3: "Coloca el hueco de 3 o más
+                            filas seguidas en la misma columna: se drenan y contienen la infección."
+                            The player is being told the drain rule while the incoming infected row
+                            is already telegraphed two turns out.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media card-media--none" role="img" aria-label="Diagram: a ten-column shaft with a collapse front advancing one row every two turns. The player marker sits one row above the front; two rows above it, three aligned gaps in one column drain.">
+
+                        <svg viewBox="0 0 400 150" role="presentation" focusable="false" style="width:88%; height:auto;">
+                            <g fill="none" stroke="currentColor" stroke-opacity=".22">
+                                <rect x="20" y="12" width="120" height="126"></rect>
+                                <path d="M32 12v126M44 12v126M56 12v126M68 12v126M80 12v126M92 12v126M104 12v126M116 12v126M128 12v126"></path>
+                                <path d="M20 33h120M20 54h120M20 75h120M20 96h120M20 117h120"></path>
+                            </g>
+                            <rect x="20" y="117" width="120" height="21" fill="currentColor" fill-opacity=".16"></rect>
+                            <text x="150" y="131" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".7">COLLAPSE ROW</text>
+                            <text x="150" y="118" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".45">1 row / 2 turns</text>
+                            <rect x="56" y="96" width="12" height="21" fill="currentColor" fill-opacity=".55"></rect>
+                            <text x="150" y="96" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".55">PLAYER — one row of margin</text>
+                            <rect x="92" y="33" width="12" height="21" fill="none" stroke="currentColor" stroke-opacity=".6"></rect>
+                            <rect x="92" y="54" width="12" height="21" fill="none" stroke="currentColor" stroke-opacity=".6"></rect>
+                            <rect x="92" y="75" width="12" height="21" fill="none" stroke="currentColor" stroke-opacity=".6"></rect>
+                            <text x="150" y="52" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".7">3 HOLES ALIGNED</text>
+                            <text x="150" y="66" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".45">= column drains</text>
+                            <text x="150" y="80" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".45">+8 O2 per row</text>
+                            <path d="M140 44h6" stroke="currentColor" stroke-opacity=".4"></path>
+                        </svg>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">THE TWO PRESSURES AT ONCE</p>
+
+                        <p>
+                            The player is between a front that deletes the board from below and a
+                            column that only pays out if three gaps line up. Every turn spent fixing
+                            the alignment is a turn the front advances. That is the whole game in one
+                            diagram, and it is why "do nothing" cannot be free.
+                        </p>
+
+                        <p class="footnote">
+                            Hand-drawn from the rules in <span class="mono">ShiftMechanic.js</span>
+                            and <span class="mono">DescentMechanic.js</span>, not a screenshot.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="readability">4 · The readability bill</h2>
+
+                <p>
+                    An active clock buys tension and charges you in comprehension, and I would rather
+                    state the bill than pretend it is small.
+                </p>
+
+                <p>
+                    The first charge is that the player has to hold more state at once. In SHIFT the
+                    incoming row is telegraphed two turns ahead and can arrive infected — the HUD
+                    prints <span class="mono">ENTRANTE COLUMNA 6 · INFECTADA</span> and
+                    <span class="mono">FILA NUEVA EN 2</span>. That is the right call, but it means
+                    the board is no longer a static picture: part of the puzzle is in the future.
+                    The mechanics audit scored SHIFT 7/10 on clarity and 6/10 on feedback, the worst
+                    of the three tests, and its verdict is IMPROVE rather than KEEP.
+                </p>
+
+                <p>
+                    The second charge is that the death rules are harder to infer than they look. The
+                    collapse death condition is a single inequality, and in the audit's own words it
+                    is "difficult to infer without having seen it". I chose to keep the rule and mark
+                    the row — a red band in the 3D render plus an explicit
+                    <span class="mono">FILA DE COLAPSO</span> label — rather than soften the pressure.
+                    The risk of the alternative is stated in the same document: reduce vertical
+                    pressure and DESCENT becomes SPREAD with less identity.
+                </p>
+
+                <p>
+                    The third charge is the one I am least comfortable with, and it is a legibility
+                    failure rather than a difficulty one. There is no wait key.
+                    <span class="mono">advance()</span> is deliberately empty in SPREAD and SHIFT —
+                    "the mechanic only advances when the player acts"
+                    (<span class="mono">SpreadMechanic.js:208</span>,
+                    <span class="mono">ShiftMechanic.js:233</span>) — and a turn only closes when the
+                    walls or the slide are spent. So a player who has worked out the answer and wants
+                    to hand the round over cannot. That is not punishing standing still; that is
+                    removing a legitimate move. The finding is logged as R5 with a small cost, and it
+                    is still open because adding it changes the tempo of all three tests at once.
+                </p>
+
+                <p>
+                    The fourth charge is mine as an author, not the player's. Because the clocks run
+                    on real seconds, the automated tests became sensitive to rig latency. A passive
+                    oxygen drain tied to wall-clock time produced a false negative in the E2E suite
+                    under the <span class="mono">scarce</span> modifier, and the fix was to freeze the
+                    clock in tests
+                    (<span class="mono">src/core/gameLoop.js</span> has a freezable clock and an
+                    <span class="mono">advanceGameClock</span> entry point). Making the clock
+                    testable meant making it an explicit, injectable thing rather than a
+                    <span class="mono">Date.now()</span> call scattered through the loop. That was the
+                    right engineering outcome of a design decision, and I would not have got it if
+                    the game had been purely turn-driven.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="disclosure">5 · Four layers, off by default</h2>
+
+                <p>
+                    On top of the three tests there are four optional mechanic layers: Eco de Ventana
+                    (window echo), Marea del Vacío (void tide), Brechas del Umbral (threshold rifts)
+                    and Membrana (membrane). All four ship disabled. In
+                    <span class="mono">src/settings/settingsDefaults.js:76-79</span> the
+                    <span class="mono">system.*</span> flags are <span class="mono">false</span>, and
+                    the wiring in <span class="mono">src/core/game.js</span> reads
+                    <span class="mono">enabled: !loadedState &amp;&amp; …</span>.
+                </p>
+
+                <p>
+                    That is a retention decision, not an oversight. A player who meets SPREAD, a
+                    five-second propagation clock and a collapse front in the same first session meets
+                    too much. The campaign unlocks the layers act by act: Act I is SPREAD with the
+                    interface and presence, Act II is DESCENT and brings N1 and N3, Act III is SHIFT
+                    and brings N2, Act IV brings N4 and high presence. Each act also fixes its own
+                    modifier — standard, scarce (oxygen maximum 70), swarm, deep — so the pressure
+                    curve and the mechanic set move together instead of competing for attention.
+                </p>
+
+                <p>
+                    Progressive disclosure only works, though, if the disclosure actually happens, and
+                    here I have two honest defects against my own design.
+                </p>
+
+                <div class="callout callout--warn">
+
+                    <h3>Two things the audit caught me doing wrong</h3>
+
+                    <p>
+                        <strong>C2.</strong> The settings help text promises "saved games keep their
+                        setting" (<span class="mono">src/i18n/translations/es.js:797</span>) while the
+                        wiring turns the four layers off on load. A second game loaded from a save
+                        silently loses its mechanic, with no warning.
+                    </p>
+
+                    <p>
+                        <strong>C3.</strong> The campaign objectives for II.2, III.1-3 and IV.1 depend
+                        on Eco, Membrana and Brechas — which default to off, and which the campaign
+                        never switches on. The dossier can be closed; its merit condition cannot. The
+                        disclosure gate is drawn but not connected.
+                    </p>
+
+                </div>
+
+                <p>
+                    Both are one-line-ish problems with a real player consequence, and both are the
+                    specific failure mode of gated content: the designer knows when a layer is
+                    supposed to open, and nothing in the code does.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="measurement">6 · Measuring instead of opining</h2>
+
+                <p>
+                    The clock claim is easy to assert and hard to eyeball, so I stopped eyeballing.
+                    Two throwaway scripts sit in the evaluation as evidence.
+                </p>
+
+                <p>
+                    The first imports the real <span class="mono">createBoard</span> and the real
+                    <span class="mono">DescentMechanic</span> class, runs its actual
+                    <span class="mono">init()</span>, and walks the board with the literal step rule
+                    and the literal seal rule. It does not play; it measures reachability. On the
+                    board generator I had written — a checkerboard fill, <span class="mono">(x + y) %
+                    2</span> — it printed 15 reachable cells out of 200 at turn zero and zero
+                    reachable seal positions for forty turns. In a checkerboard no two empty cells are
+                    orthogonally adjacent, so the player could not move down at all, and sealing
+                    requires adjacency. Act II was not hard. Act II was unwinnable, and the quota of
+                    five was unreachable by construction.
+                </p>
+
+                <div class="code">
+<span class="cmt"># descent-reach, before the generator fix</span>
+tablero 10x20 · semilla en 3,5 y 6,8 · jugador en 5,0
+turno 0: celulas transitables alcanzables = <span class="val">15 de 200</span>
+turno 0: posiciones de sello alcanzables = <span class="val">0</span>
+turno 2: alcanzables 1 · sellos 0 · atrapado <span class="key">true</span>
+primera posicion de sello alcanzable en el turno: <span class="key">NINGUNA en 40 turnos</span>
+
+<span class="cmt"># after</span>
+turno 0: celulas transitables alcanzables = <span class="val">144 de 200</span>
+turno 0: posiciones de sello alcanzables = <span class="val">4</span>
+                </div>
+
+                <p>
+                    Why no test caught it: practice mode and the unit tests both entered through
+                    <span class="mono">hydrate()</span>, which does not call
+                    <span class="mono">init()</span>, and hand-built boards with the player already
+                    standing next to the focus. The first test in the repository that calls the real
+                    <span class="mono">init()</span> is the one written after the bug. That is the
+                    most transferable lesson in this whole article: <em>my tests were asserting on a
+                    board the game never generated.</em>
+                </p>
+
+                <p>
+                    The second script actually plays, against the real classes and with no interface:
+                    two policies (one opportunistic with BFS that respects the collapse front, one
+                    that walks straight down and seals whatever is beside it), oxygen maximum 100 and
+                    70, and three propagation cadences (every 0, 5 and 3 turns). Twelve configurations
+                    × 50 repetitions = 600 games, 50 wins out of 50 in every configuration. Median
+                    length 29–32 turns against a couple of 26s and a structural ceiling around 38,
+                    because the shaft closes itself. Closing oxygen 26–68, one seal every 4.5–5.0
+                    turns.
+                </p>
+
+                <p>
+                    A 100% win rate from a bot is not a difficulty claim — it says the test is
+                    solvable under two reasonable strategies, which is the minimum bar, and it says
+                    nothing about whether it is <em>interesting</em>. I keep it because it replaces a
+                    vibe with a number, and because the median turn count is the first real input I
+                    have had for the session-length figure the game still does not publish.
+                </p>
+
+                <p class="footnote">
+                    Current gates, for reference: 923/923 unit checks green as re-measured on 30
+                    November 2026 (<span class="mono">node --test</span>, 623 <span class="mono">test()</span>
+                    calls across 53 unit files), and a Playwright suite of 151 tests in 19 spec files
+                    whose last full documented pass was 147/151 — currently deferred by my own
+                    decision, not by failure.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="open">7 · What is still open</h2>
+
+                <p>
+                    Listed plainly, because the interesting part of a design note is the part that is
+                    not finished.
+                </p>
+
+                <ul>
+
+                    <li>
+                        <strong>No declared pressure curve.</strong> I have quotas (8 / 5 / 2) and par
+                        turns (24 / 26 / 30) but no measured duration per session or per campaign, so
+                        I cannot honestly say "a run lasts X". The cheapest step is three real sessions
+                        through the balance report and local telemetry, and writing the measured number
+                        down.
+                    </li>
+
+                    <li>
+                        <strong>Agency is the weakest axis across the whole system.</strong> In the
+                        mechanics audit's own scorecard, the lowest criterion is not clarity or
+                        feedback — it is agency: interference 3/10, presence 4/10, reality 4/10,
+                        propagation 5/10. The game is strong at applying pressure and weak at giving
+                        the player a deliberate answer to it. That is a design-level finding and I have
+                        not fixed it.
+                    </li>
+
+                    <li>
+                        <strong>Two of seven endings are reachable in a normal install.</strong> Seven
+                        or eight endings are defined in code, but the campaign phase that puts the
+                        transmission card on screen for Acts II–IV is unfinished, and the evaluation
+                        measured Act II as unplayable before the generator fix. Shipping endings the
+                        player cannot reach is the most expensive gap on the list.
+                    </li>
+
+                    <li>
+                        <strong>The player cannot see their own history.</strong> Score was removed from
+                        saves and screens, and nothing replaced it. There is a save system, a profile
+                        and telemetry, but no screen where a player reads what they did. Without a
+                        record there is no "one more", and it is also the reason the release page has
+                        no duration or completion figure to quote.
+                    </li>
+
+                    <li>
+                        <strong>SHIFT's oxygen loop is still self-renewing</strong> (P2), and the
+                        uniform that arrives after a drain can satisfy the three-hole threshold again
+                        immediately. The quota of two makes it worse: with such a small target the
+                        deep manifestation can appear already in Act II, breaking the intended
+                        gaze-then-maw progression.
+                    </li>
+
+                </ul>
+
+                <p>
+                    If I had to keep one sentence from this note it is the unfashionable one: a
+                    patience game needs a clock that hurts, and once you add it you have to re-measure
+                    everything you thought you knew about your own difficulty — including whether the
+                    level was ever winnable. Mine was not, in one of four acts, and I found out with a
+                    reachability script rather than a playtest.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Related</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Game design</span>
+                            <span class="chip chip--muted">Accessibility</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="screen-reader-grid.html">
+                                Reading a 10-column grid to a screen reader
+                            </a>
+                        </h3>
+
+                        <p>
+                            The same state model that drives the turn clock has to be readable aloud.
+                            How the announcement is ordered, and why writing it forced the state object
+                            to be explicit.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>8 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Security</span>
+                            <span class="chip chip--muted">Method</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="evidence-you-can-re-run.html">
+                                Evidence someone else can re-run
+                            </a>
+                        </h3>
+
+                        <p>
+                            The reachability script above is a small version of a bigger rule: an
+                            assertion nobody can repeat is an opinion. XAMMU's evidence pipeline,
+                            written as a method.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>11 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Project</span>
+                            <span class="chip chip--muted">Games track</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="../games.html#dead-space">
+                                KISPAT: DEAD SPACE — the project page
+                            </a>
+                        </h3>
+
+                        <p>
+                            Stack, shipped versions, gates and the full list of what the game does not
+                            do.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Track</dt>
+                        <dd>Games</dd>
+
+                        <dt>Version</dt>
+                        <dd>1.3.2</dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--game">NEXT STEP</p>
+
+            <h2>Want to argue with the numbers?</h2>
+
+            <p>
+                The fastest way is a screen share of the board with the clock frozen, so we can walk
+                one turn at a time. I will show the reachability output on the checkerboard generator
+                and the 600-game sweep, and we can disagree about SHIFT's oxygen economy with the
+                actual numbers on screen.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">Email me</a>
+
+                <a href="../games.html" class="button button-secondary">Go to the games track</a>
+
+                <a href="../writing.html" class="button button-secondary">All writing</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="../games.html">Games</a>
+            <a href="../security.html">Security</a>
+            <a href="../writing.html">Writing</a>
+            <a href="../about.html">About</a>
+            <a href="containment-loop-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../js/main.js"></script>
+
+</body>
+</html>

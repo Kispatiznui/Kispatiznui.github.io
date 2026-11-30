@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Auditorías de superficie pública de clientes — el método, y la auditoría que hice a mi propio sistema | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Expediente del caso de la práctica de auditoría Izkuna: nueve fases de proceso, una plantilla de informe bilingüe de 20 secciones, una matriz de 47 controles y la auditoría que ejecuté contra mi propia plataforma, publicada con sus hallazgos abiertos siguen abiertos. No se nombra ningún cliente, no se declara ninguna cifra de encargos y no aparece ningún artefacto de cliente; la página marca qué filas puede comprobar un revisor y cuáles no se pueden comprobar.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Auditorías de superficie pública de clientes — el método es comprobable, el trabajo con clientes todavía no existe">
+    <meta property="og:description" content="Lo que un desconocido puede comprobar: un método de nueve fases, una plantilla de informe de 20 secciones, un entregable de muestra que prueba su propia ficción, y mi propia plataforma auditada con 26 hallazgos y 10 filas de control que dicen que el control no existe.">
+
+    <link rel="alternate" hreflang="es" href="./index-es.html">
+    <link rel="alternate" hreflang="en" href="./index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../../index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="../../index-es.html"    class="nav-link">Inicio</a>
+            <a href="../../games-es.html"    class="nav-link">Juegos</a>
+            <a href="../../security-es.html" class="nav-link nav-link--sec active" aria-current="page">Seguridad</a>
+            <a href="../../writing-es.html"  class="nav-link">Artículos</a>
+            <a href="../../about-es.html"    class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="./index.html" lang="en">EN</a>
+                <a href="./index-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">CASE-06 · DISEÑO DE SERVICIO · OWASP WSTG · NO SE PUBLICA TRABAJO CON CLIENTES</p>
+
+            <h1>
+                Auditorías de superficie pública de clientes —
+                <br>
+                <span>un servicio, y la auditoría que me hice a mí mismo.</span>
+            </h1>
+
+            <p class="page-intro">
+                Los otros cinco casos de este sitio son cosas que escribí. Este es un servicio ofrecido
+                pero todavía no evidenciado públicamente: evaluación de superficie de ataque externa y
+                de aplicaciones web para pequeñas y medianas empresas, ejecutada bajo el nombre Izkuna
+                desde Chía, Cundinamarca, diseñada para entregarse como un informe escrito bilingüe más
+                una matriz de controles, con las correcciones aterrizando en el repositorio del propio
+                cliente como commits. En ninguna parte de este sitio aparece una cifra de encargos, un
+                nombre de cliente ni un rubro de cliente, porque no hay nada que anonimizar todavía: mi
+                propio expediente de evidencias declara que no contiene artefactos de clientes pagados ni
+                informes de auditoría de terceros. Lo que un desconocido sí puede comprobar es la
+                maquinaria — las nueve fases, la plantilla de informe, el entregable de muestra, la
+                superficie pública viva de la práctica, y la auditoría que ejecuté
+                contra mi propia plataforma, publicada con sus hallazgos abiertos marcados como abiertos.
+                El trabajo con clientes es la única fila que un visitante no puede comprobar, y está
+                etiquetada como no declarada en la tabla de abajo en lugar de quedar disimulada.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">9 fases · OWASP Top 10 + WSTG</span>
+                <span class="chip chip--sec">RoE firmado antes de cualquier acción técnica</span>
+                <span class="chip chip--sec">Informe: 20 secciones, ficha de hallazgo fija</span>
+                <span class="chip chip--ok">Mi propia plataforma auditada: 26 hallazgos</span>
+                <span class="chip chip--warn">Ningún encargo de cliente declarado · no hay nada que anonimizar aún</span>
+                <span class="chip chip--muted">Práctica individual · sin certificaciones</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <p class="rule rule--sec reveal">Contenido</p>
+
+            <nav class="toc reveal" aria-label="Secciones del caso">
+
+                <a href="#problem">01 — La pregunta que un desconocido podría comprobar</a>
+                <a href="#is-and-is-not">02 — Qué es esto, y qué no es</a>
+                <a href="#method">03 — El flujo del servicio</a>
+                <a href="#facts">04 — Hechos medidos, con su archivo para cada uno</a>
+                <a href="#verify">05 — Compruébalo, o pídemelo a mí</a>
+                <a href="#interview">06 — Preguntas de entrevista que esto invita</a>
+                <a href="#limits">07 — Límites y riesgo residual</a>
+                <a href="#not-claiming">08 — Lo que no estoy afirmando</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="problem">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LA PREGUNTA</p>
+
+                    <h2>¿Puede una práctica de una sola persona en Colombia entregar una auditoría de seguridad que un desconocido pueda comprobar?</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Esa es la pregunta que responde este caso, y se divide en dos. El trabajo con
+                    clientes en sí no puede ser comprobado por un desconocido, y no porque sea
+                    confidencial — no hay ninguno que comprobar, y esta página lo dice en lugar de
+                    insinuar lo contrario. Todo lo que lo rodea sí puede serlo: el método
+                    escrito, el formato del entregable, las reglas de enfrentamiento, la política de
+                    manejo de evidencias y — la parte que creo que más importa — una auditoría de mi
+                    propio sistema ejecutada con el mismo estándar y publicada con sus fallas adentro.
+                </p>
+
+            </div>
+
+            <div class="prose reveal">
+
+                <p>
+                    Una pyme que compra su primera evaluación de seguridad tiene dos problemas. No
+                    puede deducir de una propuesta si el proveedor encontrará algo real, y no puede
+                    leer el resultado si el proveedor es vago. Por eso el entregable está diseñado
+                    contra ambos: cada hallazgo lleva un identificador, una severidad, el activo, la
+                    condición de reproducción, evidencia redactada, un impacto técnico, un impacto de
+                    negocio, una recomendación, el cambio real de código o de configuración, una
+                    referencia y un estado. El resumen ejecutivo tiene que ser legible para un dueño
+                    que no va a abrir la sección técnica, y la severidad de un hallazgo se ajusta por lo
+                    que el negocio realmente pierde, no solo por un vector CVSS.
+                </p>
+
+                <p>
+                    La mitad incómoda de este caso es que no puedo mostrarles el trabajo, y la razón
+                    honesta es más simple que la confidencialidad: todavía no hay un informe de cliente
+                    que mantener confidencial. Mi propio expediente de evidencias es franco sobre su
+                    techo — prueba presencia digital, una oferta publicada y capacidad técnica, y su
+                    archivo de límites declara que no contiene artefactos de clientes pagados ni
+                    informes de auditoría de terceros. Así que la afirmación que esta página hace sobre
+                    trabajo entregado es cero, y prefiero escribirlo llanamente a disfrazar un rubro sin
+                    nombre como si fuera un encargo. El término de confidencialidad sigue importando
+                    para el futuro: cinco años, sin nombre de cliente, captura ni
+                    hallazgo sin autorización escrita. El proxy comprobable de cómo yo entregaría es la
+                    auditoría que realicé sobre mi
+                    propio producto, que usa la misma plantilla, la misma escala de severidad y la misma
+                    matriz de controles, y que está escrita en archivos fechados en lugar de en una
+                    diapositiva.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="is-and-is-not">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ALCANCE DEL SERVICIO</p>
+
+                    <h2>Un servicio, con un producto adjunto. No un escáner, y no un certificado de cumplimiento.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Cuatro tarjetas, porque aquí los malos entendidos son previsibles: que esto es un
+                    software que se puede comprar, que un informe es una certificación, o que una
+                    herramienta hizo el trabajo.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>Qué es: evaluación como servicio entregado</h3>
+
+                    <p>
+                        Ocho ofertas de alcance fijo, una única fuente de verdad para sus precios y
+                        ventanas de entrega, y un flujo de nueve fases que empieza con una lista de
+                        activos por escrito y termina con una reevaluación contra los pasos de
+                        reproducción originales. Las puertas de entrada son un diagnóstico pasivo de
+                        superficie pública (3 días), una auditoría de aplicación (5 días) y una auditoría
+                        profunda que suma las APIs que consume el front end, el JavaScript y la lógica de
+                        negocio (10 días). La llamada de alcance es gratuita y no contiene ninguna
+                        prueba técnica.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>Qué es: un artefacto escrito sobre el que alguien puede actuar</h3>
+
+                    <p>
+                        El entregable es un informe, en inglés y en español, construido desde una
+                        plantilla de 20 secciones con una ficha de hallazgo fija y una lista de
+                        verificación pre-entrega de diez puntos. A su lado, una matriz de controles que
+                        declara para cada control si está implementado, parcial, ausente, depende de un
+                        proveedor, o simplemente no está verificado — con referencia de archivo y línea
+                        para la afirmación. La remediación aterriza en el repositorio del cliente como
+                        commits y configuración, no como consejos en un PDF, y la regla de la matriz es
+                        que un arreglo guardado en un commit sin pushear no es un hallazgo cerrado.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>Qué NO es esto</h3>
+
+                    <p>
+                        No es un producto ni un escáner automatizado. La metodología de la práctica dice
+                        que la plataforma no ejecuta escaneos automáticos: el consultor corre las pruebas
+                        y las valida, y una alerta de escaneo sin validar no se reporta como hallazgo
+                        confirmado. No es un compromiso de cumplimiento — ni ISO 27001, ni SOC 2, ni
+                        ninguna certificación local afirmada de ningún tipo. No es continuo: una auditoría
+                        es una declaración en un momento dado sobre el estado de un sistema durante una
+                        ventana acordada, y el estado puede cambiar la semana siguiente. Y la aplicación
+                        web detrás de la práctica es infraestructura de negocio y manejo de evidencias, no
+                        algo que se venda como un motor de escaneo.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>Por qué la autoauditoría está en esta página</h3>
+
+                    <p>
+                        Porque es el único artefacto de auditoría que puedo mostrar. El 4 de noviembre
+                        de 2026 evalué mi propia plataforma y el sistema interno de casos que hay detrás
+                        — aplicación web FastAPI, portal, pagos, administración, manejo de evidencias — y
+                        escribí el resultado con evidencia de archivo y línea: 26 hallazgos, ninguno
+                        crítico, dos altos, siete medios, diez bajos, siete informativos. Cinco días
+                        después lo convertí en una matriz de 47 controles, y la matriz sigue teniendo diez
+                        filas que dicen "no existe". Publicar mis propios hallazgos abiertos es lo más
+                        cercano a una referencia que este caso puede ofrecer.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="method">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">EL FLUJO</p>
+
+                    <h2>Nueve fases, y una barrera dura: nada técnico ocurre antes de que el Anexo A esté firmado.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Dibujado a mano desde <em>docs/empresa/04-metodologia-auditoria-web.md</em>, que
+                    divide el servicio en nueve fases, y desde la guía de entrega del documento
+                    08. La barrera no es decoración: el primer principio de la metodología es que no se
+                    ejecuta ninguna acción técnica sin el contrato y el anexo de alcance firmados.
+                </p>
+
+            </div>
+
+            <div class="media-card media-card--sec reveal" style="margin-top:1.6rem">
+
+                <div class="card-media card-media--none">
+
+                    <svg viewBox="0 0 400 150" role="img" aria-label="Diagrama del flujo del servicio: cuatro fases en la fila superior — alcance, autorización, captura de evidencia, hallazgos — y tres en la fila inferior — matriz de controles, remediación, reevaluación. Una barrera roja se sitúa entre la autorización y la captura de evidencia, lo que significa que nada se ejecuta hasta que el anexo de alcance está firmado. Una caja lateral enumera las reglas de parada: pausa en quince minutos ante un hallazgo crítico, denegación de servicio, sin fuerza bruta sobre cuentas reales, cadenas de explotación limitadas a dos pasos, evidencia destruida treinta días después de la entrega. La caja de reevaluación indica que cubre solo los hallazgos del informe de referencia.">
+                        <style>
+                            .bx{fill:none;stroke:#23282c}
+                            .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                            .tx{fill:#9aa0a4;font:500 8px "JetBrains Mono",monospace;letter-spacing:.07em}
+                            .hl{fill:#8cc6e8}
+                            .no{stroke:#b3271e;stroke-width:1;fill:none}
+                            .tt{fill:#626a6f;font:500 7px "JetBrains Mono",monospace;letter-spacing:.07em}
+                            .dash{stroke:#3a4147;stroke-dasharray:4 4;fill:none}
+                        </style>
+                        <rect class="bx" x="6" y="16" width="86" height="40"/>
+                        <text class="tx hl" x="12" y="30">1 SCOPE</text>
+                        <text class="tx" x="12" y="42">asset list</text>
+                        <text class="tt" x="12" y="52">exclusions + addenda</text>
+                        <path class="ln" d="M92 36h10"/>
+                        <rect class="bx" x="102" y="16" width="86" height="40"/>
+                        <text class="tx hl" x="108" y="30">2 AUTHORISE</text>
+                        <text class="tx" x="108" y="42">Annex A + NDA</text>
+                        <text class="tt" x="108" y="52">window · contacts</text>
+                        <path class="ln" d="M188 36h10"/>
+                        <rect class="bx" x="198" y="16" width="86" height="40"/>
+                        <text class="tx hl" x="204" y="30">3 EVIDENCE</text>
+                        <text class="tx" x="204" y="42">map + test</text>
+                        <text class="tt" x="204" y="52">SHA-256 custody</text>
+                        <path class="ln" d="M284 36h10"/>
+                        <rect class="bx" x="294" y="16" width="86" height="40"/>
+                        <text class="tx hl" x="300" y="30">4 FINDINGS</text>
+                        <text class="tx" x="300" y="42">reproduce, then</text>
+                        <text class="tt" x="300" y="52">grade: tech + biz</text>
+                        <path class="no" d="M194 8v14"/>
+                        <text class="tt" x="6" y="72">GATE: no technical action before the annex is signed</text>
+                        <path class="ln" d="M337 56v22H49v16"/>
+                        <text class="tt" x="252" y="72">report: EN + ES</text>
+                        <rect class="bx" x="6" y="94" width="86" height="40"/>
+                        <text class="tx hl" x="12" y="108">5 MATRIX</text>
+                        <text class="tx" x="12" y="120">per control:</text>
+                        <text class="tt" x="12" y="130">impl / partial / no</text>
+                        <path class="ln" d="M92 114h10"/>
+                        <rect class="bx" x="102" y="94" width="86" height="40"/>
+                        <text class="tx hl" x="108" y="108">6 REMEDIATE</text>
+                        <text class="tx" x="108" y="120">commits in the</text>
+                        <text class="tt" x="108" y="130">client repository</text>
+                        <path class="ln" d="M188 114h10"/>
+                        <rect class="bx" x="198" y="94" width="86" height="40"/>
+                        <text class="tx hl" x="204" y="108">7 RE-VERIFY</text>
+                        <text class="tx" x="204" y="120">same PoC again</text>
+                        <text class="tt" x="204" y="130">no new hunting</text>
+                        <path class="ln" d="M241 134v10H145v-10"/>
+                        <text class="tt" x="152" y="147">reopen if not closed</text>
+                        <rect class="dash" x="294" y="94" width="86" height="40"/>
+                        <text class="tx" x="300" y="108">STOP RULES</text>
+                        <text class="tt" x="300" y="120">pause 15 min · no DoS</text>
+                        <text class="tt" x="300" y="130">no PII · 2-step max</text>
+                    </svg>
+
+                    <span class="card-flag card-flag--sec">Punteado = límites que el cliente pone por escrito, no pasos que yo doy</span>
+
+                </div>
+
+            </div>
+
+            <p class="rule rule--sec reveal" style="margin-top:2.4rem">Los documentos de trabajo de la propia práctica</p>
+
+            <pre class="file-tree reveal">
+izkuna/                              el árbol de trabajo de la práctica · Chía, Cundinamarca · no es un repositorio git
+├── <b>docs/empresa/</b>                 12 documentos numerados, v1.0, fechados 2026-11-05
+│   ├── 01-diagnostico-tecnico.md    la base de verdad: arquitectura, capacidad, límites
+│   ├── 03-catalogo-servicios.md     la oferta tal como el catálogo la define realmente
+│   ├── <b>04-metodologia-auditoria-web.md</b>   9 fases · 6 principios · 7 reglas de producción
+│   ├── 05-metodologia-pentesting.md · 06-metodologia-auditoria-apis.md
+│   ├── <b>07-plantilla-informe.md</b>   20 secciones · ficha de hallazgo fija · lista de QA de 10 ítems
+│   ├── 08-guia-remediacion-retesting.md   cómo cierra un hallazgo, y qué cubre una reevaluación
+│   ├── 09-seguridad-operacional.md · 10-matriz-capacidades.md
+│   ├── <b>11-preguntas-dificiles.md</b>   due diligence: qué decir cuando la respuesta es "no"
+│   └── entregables/                 snapshot + express + deep, ES y EN, html y pdf
+├── <b>izkutna-web/</b>                  la plataforma sobre la que corre la práctica (FastAPI, repo privado)
+│   ├── app/services/<b>catalog.py</b>   8 servicios · una fuente para precio y entrega
+│   ├── app/services/<b>deliverable.py</b> renderiza el informe ejecutivo + técnico
+│   ├── app/templates/deliverables/  7 plantillas: html y md, más el RoE
+│   ├── migrations/versions/         14 archivos aditivos, 0001 → 0014
+│   ├── app/routers/                 24 módulos · 133 rutas decoradas
+│   ├── <b>contratos/</b>                  10 contratos de servicio + anexos/nda-mutuo.md (borradores)
+│   └── tests/                       28 módulos
+├── <b>AUDITORIA_SEGURIDAD_2026-11-04.md</b>   mi propia plataforma, auditada: 26 hallazgos, evidencia archivo:línea
+├── <b>MATRIZ_CONTROLES_2026-11-07.md</b>      47 controles · 20/14/10/3 · actualizado 2026-11-12
+├── <b>evidencias-izkuna/</b>            expediente de evidencias externo, capturado 2026-11-13
+│   ├── datos/                       respuestas crudas de la API, cabeceras, TLS, DNS, junit, sha256
+│   ├── capturas/                    10 capturas de pantalla de páginas públicas
+│   └── 00 … 09 md                   qué es demostrable — y 07: qué no se puede afirmar
+└── warroom/                          plataforma interna de casos: evidencia, cadena de custodia, marcado TLP
+</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Por qué la autorización es una fase y no un trámite</h3>
+
+                <p>
+                    La fase dos establece la propiedad o el derecho a probar cada activo de la lista,
+                    registra las exclusiones, nombra el contacto técnico y el contacto de emergencia,
+                    fija la ventana y la zona horaria como <em>America/Bogota (UTC-5)</em>, y consigue que
+                    el cliente confirme por escrito que tiene los permisos de terceros que su stack
+                    implica — un CDN, un WAF, un proveedor de nube. Un activo nuevo descubierto a mitad
+                    de la ventana no se prueba; se le hace un adendum. Esta es la fase en la que un
+                    planteamiento ambiguo se convierte en uno acotado, y es la razón por la que la
+                    llamada de alcance gratuita no contiene ningún trabajo técnico.
+                </p>
+
+                <h3>Cuáles son las reglas de parada</h3>
+
+                <p>
+                    Se escriben antes de probar, en el idioma del cliente y en el mío: sin
+                    denegación de servicio, inundación ni pruebas de carga; sin fuerza bruta ni
+                    rociado de contraseñas contra cuentas reales; sin modificar datos reales, sin
+                    usuarios de prueba persistentes, sin malware; sin acceso a datos de clientes
+                    finales y sin volcados de base de datos.
+                    Las cadenas de explotación se limitan a dos pasos, y algo más largo necesita
+                    autorización escrita adicional. Ante un hallazgo crítico, un signo de compromiso
+                    previo, o cualquier degradación del servicio, la prueba se pausa en quince minutos
+                    como máximo y se llama y escribe un correo al cliente, y no se reanuda hasta que
+                    vuelva la autorización por escrito.
+                </p>
+
+                <h3>Qué pasa con la evidencia</h3>
+
+                <p>
+                    Cuentas de prueba y datos ficticios primero. Donde haya que ver datos personales
+                    reales, la visualización se minimiza y se redacta en el informe. La evidencia se
+                    guarda con hash SHA-256 bajo acceso restringido, y lo por defecto es destruirla
+                    treinta días después de la entrega salvo que se contrate una reevaluación o exista
+                    una obligación legal. El informe en sí se guarda doce meses y el expediente mínimo
+                    más la cadena de custodia durante cinco años — y mi propio documento de metodología
+                    señala, con honestidad, que la política de privacidad pública y la política de la
+                    plataforma interna de casos declaran periodos más largos, y que cuál de las dos
+                    prevalece hay que resolverlo antes de intercambiar firmas. Ese conflicto sin
+                    resolver está en la sección de límites de abajo en lugar de quedar fuera de ella.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band" id="facts">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">HECHOS MEDIDOS</p>
+
+                    <h2>Cada número de abajo está en un archivo, y el archivo está nombrado.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Tres fuentes de verdad: los documentos de trabajo bajo <em>D:\izkuna\</em>, el
+                    expediente externo de evidencias capturado el 2026-11-13, y las peticiones de solo
+                    lectura que hice en vivo contra la superficie pública de la práctica el 2026-11-30.
+                    Los conteos estructurales los medí yo con <em>ls</em> y <em>grep</em> sobre el árbol.
+                    Donde una cifra no se pudo verificar, la fila lo dice en lugar de adivinar.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Servicios del catálogo</dt>
+                    <dd>8<small>7 con precio · 1 solo cotización</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Fases del método</dt>
+                    <dd>9<small>barrera tras la fase 2</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Hallazgos de la autoauditoría</dt>
+                    <dd>26<small>0C · 2H · 7M · 10L · 7I</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Filas de control</dt>
+                    <dd>47<small>20 implementados · 14 parciales · 10 ninguno</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Suite de pruebas</dt>
+                    <dd>287<small>0 fallos · 2 omitidas</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Informes de cliente publicados</dt>
+                    <dd>0<small>por diseño</small></dd>
+                </div>
+
+            </dl>
+
+            <div class="table-wrap reveal" style="margin-top:2rem">
+
+                <table class="matrix">
+
+                    <caption>Práctica de auditoría entregada · fuentes: <em>AUDITORIA_SEGURIDAD_2026-11-04.md</em>,
+                        <em>MATRIZ_CONTROLES_2026-11-07.md</em> (revisado 2026-11-08, actualizado 2026-11-12),
+                        <em>docs/empresa/</em> v1.0 fechado 2026-11-05, <em>evidencias-izkuna/</em> capturado
+                        2026-11-13, <em>izkutna-web/</em> árbol de trabajo en el commit b296b81, y mis propias
+                        peticiones de solo lectura del 2026-11-30</caption>
+
+                    <thead>
+
+                        <tr>
+                            <th scope="col">Lo que afirmo</th>
+                            <th scope="col">Lo que realmente hay en el archivo</th>
+                            <th scope="col">Cómo lo verificas</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <th scope="row">La oferta es de alcance fijo, no a medida <span class="sev sev--ok">En vivo</span></th>
+                            <td>
+                                Ocho servicios, definidos una sola vez en <em>izkutna-web/app/services/catalog.py</em>
+                                como una tupla de 8 entradas con ids 1–8; el id 8, Infrastructure Security Audit, es
+                                el único <em>quote_only</em>. Ventanas de entrega: 3 días para el
+                                Snapshot, 5 para el Express, 10 para el Deep, 2 para la reevaluación, 7 para el
+                                paquete pymes. <em>evidencias-izkuna/03-OFERTA-Y-CATALOGO.md</em> enumera los mismos
+                                ocho con precios USD 300/500, 600/900, 1200/1800, 200/350.
+                            </td>
+                            <td><em>curl -sS https://izkuna.site/api/v1/services</em> — <em>"count":8</em> es el primer campo. Lo corrí el 2026-11-30 y obtuve 8.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">El informe tiene una forma fija</th>
+                            <td>
+                                <em>docs/empresa/07-plantilla-informe.md</em>: un bloque de portada más 20
+                                secciones numeradas; una ficha de hallazgo de seis campos tabulados
+                                (severidad, CVSS, CWE, activo, estado, fecha de detección) y siete de
+                                prosa (descripción, evidencia, impacto técnico, impacto de negocio,
+                                recomendación, remediación, referencias); una escala de severidad de
+                                cinco bandas; y una lista de control de calidad pre-entrega de 10 ítems.
+                            </td>
+                            <td>Cuenta los encabezados y las casillas de esa lista en ese único archivo; es el camino más corto para comprobar mi disciplina de proceso.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">La severidad no es solo CVSS <span class="sev sev--info">Ponderada, declarada</span></th>
+                            <td>
+                                El método de priorización de la plantilla puntúa seis factores con pesos
+                                publicados — severidad técnica 30%, impacto de negocio 25%, exposición
+                                15%, sensibilidad de los datos 10%, consecuencia operativa 10%,
+                                complejidad de remediación 10% — y los mapea a cuatro niveles de acción:
+                                P1 0–7 días, P2 30 días, P3 90 días, P4 a la capacidad del cliente. El
+                                documento también declara que los pesos son una guía, no una fórmula
+                                automática.
+                            </td>
+                            <td>Lee la sección 15.1 de la plantilla. Los pesos deben sumar 100 — esa es una comprobación de cinco segundos.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Existe un entregable de muestra y está etiquetado como ficticio</th>
+                            <td>
+                                <em>izkuna.site/sample-report</em> sirve tres artefactos en una página:
+                                Exposure Snapshot (5 activos expuestos), Web Security Audit Express (7
+                                hallazgos: 1 alto, 4 medios, 1 bajo, 1 informativo) y Web Security
+                                Audit Deep (11 hallazgos: 1 crítico, 2 altos, 4 medios, 3 bajos, 1
+                                informativo, matriz impresa como "top risks 5 of 11"). Tamaños que medí
+                                el 2026-11-30, tal como se sirven: la página índice 20,944 B, el
+                                entregable EN 18,226 B, el entregable ES 18,842 B, los dos PDF 191,522 B
+                                y 193,186 B. Las copias archivadas bajo
+                                <em>docs/empresa/entregables/public/</em> son 26,765 B y 27,381 B para
+                                los mismos dos PDF — el HTML servido es una compilación más pequeña, así
+                                que están los dos números y no el que favorece.
+                            </td>
+                            <td>El SHA-256 de los cuatro artefactos públicos está publicado en <em>evidencias-izkuna/04-EVIDENCIA-TECNICA.md</em>; recalcúlalo con <em>sha256sum</em>.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">La muestra no puede confundirse con un cliente <span class="sev sev--ok">Ficticia de forma demostrable</span></th>
+                            <td>
+                                Cada dirección de la muestra está en 203.0.113.0/24 — el rango de
+                                documentación RFC 5737 — y cada nombre de host termina en <em>.test</em>,
+                                el TLD reservado: cinco de cada uno en el archivo EN servido. Cada uno de
+                                los tres entregables lleva su propia marca "Sample · Fictional data" y una
+                                frase que declara que los activos, las direcciones y los hallazgos son
+                                inventados y solo ilustran el formato.
+                            </td>
+                            <td><em>curl -sS https://izkuna.site/static/docs/izkuna-sample-report-en.html | grep -oE "203\.0\.113\.[0-9]+|[a-z-]+\.test" | sort -u</em> — cinco direcciones TEST-NET-3 y un nombre de host reservado <em>.test</em>, así que nada en la muestra es enrutable.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Las reglas de enfrentamiento son documentos públicos</th>
+                            <td>
+                                <em>evidencias-izkuna/02-PRESENCIA-DIGITAL.md</em> registra 20 rutas
+                                públicas respondiendo HTTP 200 el 2026-11-13, incluidas <em>/legal/terms</em>,
+                                <em>/legal/privacy</em>, <em>/legal/dpa</em>, <em>/legal/roe</em>,
+                                <em>/legal/data-deletion</em>, <em>/security</em>, <em>/trust-center</em>
+                                y <em>/.well-known/security.txt</em>. El 2026-11-30 volví a revisar la
+                                página inicial, los dos endpoints de la API, <em>/sample-report</em> y
+                                <em>security.txt</em>: todos 200.
+                            </td>
+                            <td>Pídelos tú mismo. La página de RoE es el texto que un cliente firma antes de que corra cualquier prueba.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Los contratos existen como borradores, no como consejos <span class="sev sev--med">Sin revisión de abogado</span></th>
+                            <td>
+                                <em>izkutna-web/contratos/</em> guarda 10 contratos de servicio (00
+                                scoping hasta 09 paquete pymes) más <em>anexos/nda-mutuo.md</em>. Cada uno
+                                lleva objeto, entregables, metodología, RoE, obligaciones, propiedad
+                                intelectual, protección de datos, precio, terminación y una lista de
+                                firmas. Tanto el archivo comercial de evidencias como el de límites dicen
+                                con claridad que estos son borradores de trabajo que necesitan revisión de
+                                un abogado colombiano, y que quien opera es una persona natural sin NIT.
+                            </td>
+                            <td>Pídeme que abra el directorio de contratos. La línea de "no hay NIT" está en los documentos mismos, no en mi resumen de ellos.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">La plataforma detrás del servicio es real, y está medida</th>
+                            <td>
+                                Mis propios conteos sobre el árbol: 14 archivos de migración aditivos
+                                (<em>0001_baseline_schema</em> → <em>0014_admin_audit_user_agent</em>),
+                                24 módulos de router con 133 rutas decoradas (74 GET, 59 POST), 23
+                                módulos de servicio, 7 plantillas de entregable, 28 archivos de prueba con
+                                289 funciones de prueba de nivel superior. La corrida registrada del
+                                2026-11-13 recolectó 287 pruebas, 0 fallos, 0 errores, 2 omitidas, en
+                                380.121 segundos, código de salida 0.
+                            </td>
+                            <td>Árbol local, repositorio privado — así que esto es un ítem para compartir pantalla. Pídeme que corra <em>pytest -q --co | tail</em> en vivo y que compare 289 definiciones contra 287 recolectadas.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">La cifra de pruebas que publico es una corrida fechada, no el árbol de hoy <span class="sev sev--info">Deliberado</span></th>
+                            <td>
+                                287 recolectadas frente a 289 <em>def test_</em> en el árbol actual. Toda
+                                la diferencia está en un archivo: <em>tests/test_public.py</em> tiene 33
+                                funciones de prueba ahora y 31 en el JUnit registrado. El árbol se movió
+                                después de la corrida que produjo el número del expediente de evidencias.
+                            </td>
+                            <td>Compara <em>evidencias-izkuna/datos/pytest-junit.xml</em> con un grep sobre <em>tests/</em>. Un número desactualizado sigue siendo un número, pero tiene que llevar su fecha.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Audité mi propia plataforma, y publiqué las filas malas</th>
+                            <td>
+                                <em>AUDITORIA_SEGURIDAD_2026-11-04.md</em>: la línea 6 trae el resultado —
+                                0 críticos, 2 altos, 7 medios, 10 bajos, 7 informativos, es decir 26
+                                hallazgos, cada uno con su ubicación <em>file:line</em>. La cobertura está
+                                mapeada contra las diez categorías del OWASP
+                                Top 10:2025 y 17 capítulos del ASVS 5.0 nivel 2, con
+                                "no aplica" escrito donde no aplica. Los dos altos fueron etiquetas de
+                                script de terceros sin atributos de integridad en páginas autenticadas, y
+                                un websocket que no comprobaba el permiso de escritura.
+                            </td>
+                            <td>Suma las filas de hallazgos de la sección 3 de ese archivo y contrástalas con la línea de resultado. La aritmética es el punto.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">…y lo convertí en una matriz de controles que admite la ausencia</th>
+                            <td>
+                                <em>MATRIZ_CONTROLES_2026-11-07.md</em> tiene 47 filas de control en tres
+                                familias — confidencialidad 21, integridad 15, disponibilidad 11 — y la
+                                tabla resumen es 20 implementados, 14 parciales, 10 "no existe", 3
+                                dependientes del proveedor o sin verificar. La leyenda también declara que
+                                un control que está en un commit sin pushear no cuenta como cerrado.
+                            </td>
+                            <td>La tabla resumen está al inicio del archivo; las tres filas de familia deben sumar 47.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Hallazgos individuales, y el estado real de cada uno</th>
+                            <td>
+                                <strong>C-08</strong> cifrado de secretos en reposo: "no existe" en la
+                                captura del 2026-11-08 (una semilla TOTP de administración guardada en una
+                                columna plana, un archivo de configuración de escritorio legible por
+                                cualquiera con acceso al disco); la actualización del 2026-11-12 lo mueve a
+                                parcial — el TOTP ahora está sellado con un sobre
+                                <em>enc:v1:</em> encrypt-then-MAC — mientras los documentos y la evidencia
+                                siguen sin cifrar en la capa de aplicación.
+                                <strong>I-14</strong> alertas de seguridad: "no existe", Sentry opcional y
+                                solo de errores; G-04 cierra parte con correo SMTP para eventos SEV1,
+                                fallos de autenticación de administración, CSRF, límites de tasa y
+                                discrepancias de firma o de monto en pagos, con un enfriamiento de 15
+                                minutos por tipo.
+                                <strong>I-13</strong> retención de logs: parcial, el borrado de la auditoría
+                                de administración a 365 días, los eventos de seguridad a 30, invocado al
+                                arrancar en lugar de por un planificador.
+                                <strong>C-21</strong> el oráculo de estado de pago sin autenticación:
+                                arreglado en un commit y marcado explícitamente "sin desplegar" en la
+                                matriz, y desplegado después con el resto del release el 2026-11-12.
+                            </td>
+                            <td>Las filas C-08, C-21, I-13 e I-14 más la tabla "Actualización 2026-11-12" del mismo archivo. Ojo: las tablas conservan a propósito el estado de la captura anterior como registro.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Encargos de clientes entregados <span class="sev sev--high">No declarado</span></th>
+                            <td>
+                                Cero en esta página. Aquí no aparece ningún nombre, dominio, número de
+                                registro, contacto, etiqueta de rubro, cifra de hallazgos ni distribución
+                                de severidades, porque no se afirma ningún encargo. La razón está en el
+                                registro: el paquete que guardo para revisión externa no contiene
+                                artefactos de clientes pagados ni informes de auditoría de terceros —
+                                <em>evidencias-izkuna/06-PORTAFOLIO-Y-PROYECTOS.md</em>
+                                cierra esa sección con "no hay clientes pagos ni auditorías a terceros
+                                en este paquete" y su línea de límites añade que el portafolio no
+                                demuestra clientes pagados, ingresos ni resultados reales de auditoría.
+                                El archivo comercial añade que un precio de lanzamiento publicado evidencia
+                                una oferta, no una venta. El término de confidencialidad — cinco años, sin
+                                nombre de cliente, captura ni hallazgo sin autorización escrita — es la
+                                regla que gobernará el primero, no la razón por la que hoy no hay nada
+                                listado.
+                            </td>
+                            <td>Esta fila no es verificable más que en una dirección: no se te puede mostrar un informe que no existe para ser mostrado. Todo lo demás de esta tabla es comprobable sin mí, y por eso la autoauditoría carga con el peso probatorio.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Lo que la superficie pública dice de su propio estado de seguridad</th>
+                            <td>
+                                <em>/api/v1/status</em> responde <em>operational</em>, versión 0.2.0,
+                                ambiente production — y <em>last_security_review: null</em>, tanto en la
+                                captura del 2026-11-13 como en mi petición del 2026-11-30. Cabeceras de
+                                la respuesta en vivo el 2026-11-30: CSP con un nonce por petición y
+                                <em>frame-ancestors 'none'</em>, sin <em>unsafe-inline</em> ni
+                                <em>unsafe-eval</em> en <em>script-src</em>, HSTS
+                                <em>max-age=31536000; includeSubDomains; preload</em>, X-Frame-Options
+                                DENY, nosniff, un Permissions-Policy restrictivo, referrer strict-origin.
+                            </td>
+                            <td>Pídele eso al sitio tú mismo. El campo null es el interesante: el endpoint anuncia una fecha de revisión que no tiene.</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p class="footnote reveal" style="margin-top:1.2rem">
+                Ausente de esta tabla a propósito: cualquier nombre de cliente, host, número de registro o
+                contacto, cualquier cifra de hallazgos o distribución de severidades de un encargo de
+                cliente, el número de clientes que pagan, ingresos, y cualquier cifra cuyo
+                archivo de origen no pude abrir. Donde no pude medir, la página dice "no publicado" en
+                lugar de producir un número.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="verify">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">VERIFICA</p>
+
+                    <h2>La mitad de esta página la puedes comprobar en cinco minutos sin hablar conmigo.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Todo el primer bloque es una petición de solo lectura contra la superficie pública de
+                    la propia práctica — la única infraestructura que puedo sondear sin permiso es la mía.
+                    El segundo bloque es lo que requiere mi árbol, y el tercero es lo que ninguna cantidad
+                    de comprobaciones te va a dar.
+                </p>
+
+            </div>
+
+
+            <pre class="code reveal" style="margin-top:1.6rem">
+<span class="cmt"># live, read-only, my own public surface — re-run these and compare with the table</span>
+curl -sS -o /dev/null -w "home %{http_code}\n"  https://izkuna.site/
+curl -sS https://izkuna.site/api/v1/services  | head -c 80      <span class="cmt"># "count":8 — the catalogue is one source</span>
+curl -sS https://izkuna.site/api/v1/status                       <span class="cmt"># operational, 0.2.0, last_security_review: null</span>
+curl -sS -o /dev/null -w "sample %{http_code} %{size_download}B\n" https://izkuna.site/sample-report
+
+<span class="cmt"># the security headers the case claims</span>
+curl -sS -D - -o /dev/null https://izkuna.site/ \
+  | grep -iE "^(strict-transport|content-security|x-frame|x-content|permissions-policy|referrer-policy)"
+
+<span class="cmt"># prove the sample report is fictional rather than trusting my prose:</span>
+<span class="cmt"># addresses must all be RFC 5737 TEST-NET-3, hostnames all in the reserved .test TLD</span>
+curl -sS https://izkuna.site/static/docs/izkuna-sample-report-en.html | grep -oE "203\.0\.113\.[0-9]+" | sort -u
+curl -sS https://izkuna.site/static/docs/izkuna-sample-report-en.html | grep -oE "[a-z-]+\.test" | sort -u
+
+<span class="cmt"># the fictional-data notice has to be in every one of the deliverables</span>
+curl -sS https://izkuna.site/sample-report | grep -ci "fictional"        <span class="cmt"># → 5</span>
+
+<span class="cmt"># integrity: fetch what production serves and compare with the 2026-11-13 manifest</span>
+curl -sS -o en.pdf  https://izkuna.site/static/docs/izkuna-sample-report-en.pdf
+curl -sS -o en.html https://izkuna.site/static/docs/izkuna-sample-report-en.html
+sha256sum en.pdf en.html
+<span class="cmt">#   en.pdf  795e14ba1b7aaacc…   matches evidencias-izkuna/04-EVIDENCIA-TECNICA.md exactly</span>
+<span class="cmt">#   en.html 0cc60b0ddb96c68a…   does NOT: the manifest recorded 889a18631b65ff3c… and the</span>
+<span class="cmt">#         local design master is 9264b5429e1cafc0…, so the HTML twin was rebuilt after the</span>
+<span class="cmt">#         capture and the recorded digest went stale. The PDFs did not drift; the HTML did.</span>
+<span class="cmt">#         That is an open integrity gap of my own, found while writing this page.</span>
+
+<span class="cmt"># the rules of engagement a client signs, in public, before any testing</span>
+curl -sS -o /dev/null -w "%{http_code}\n" https://izkuna.site/legal/roe
+curl -sS https://izkuna.site/.well-known/security.txt</pre>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># requires my tree — I will run these on a screen share, since the repo is private</span>
+ls izkutna-web/migrations/versions/*.py | wc -l        <span class="cmt"># 14 — additive only, nothing drops a column</span>
+ls izkutna-web/app/routers/*.py | wc -l                <span class="cmt"># 24 modules</span>
+grep -rh "^@router\." izkutna-web/app/routers/*.py | wc -l  <span class="cmt"># 133 routes: 74 GET, 59 POST</span>
+grep -c "Service(" izkutna-web/app/services/catalog.py <span class="cmt"># 8 services, 7 priced + 1 quote_only</span>
+ls izkutna-web/tests/test_*.py | wc -l                 <span class="cmt"># 28 files</span>
+grep -rh "^def test_" izkutna-web/tests/*.py | wc -l   <span class="cmt"># 289 definitions vs 287 recorded collected</span>
+ls izkutna-web/contratos/[0-9]*.md | wc -l             <span class="cmt"># 10 contracts, plus anexos/nda-mutuo.md</span>
+grep -cE '^\| [CIA]-[0-9]{2} \|' MATRIZ_CONTROLES_2026-11-07.md      <span class="cmt"># 47 control rows</span>
+grep -n "Resultado" AUDITORIA_SEGURIDAD_2026-11-04.md  <span class="cmt"># line 6: 0C · 2H · 7M · 10L · 7I</span>
+
+<span class="cmt"># the retest claim, checked against code rather than against the report text:</span>
+<span class="cmt"># every finding in my own audit cites a file and a line, so a fix has to move that line</span>
+grep -n "chat.write" warroom/app/routers/warroom_ws.py
+grep -n "assert_production_database_tls" izkutna-web/app/main.py</pre>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># what I will not hand over, and why — this is the service, not an obstacle</span>
+<span class="cmt">#</span>
+<span class="cmt">#  · a client report, an annex A, a signed contract or a capture of a client system:</span>
+<span class="cmt">#    the confidentiality term runs five years from delivery and the template forbids</span>
+<span class="cmt">#    publishing the client name, screenshots or findings without written authorisation.</span>
+<span class="cmt">#  · .env, database dumps, admin views, provider keys, SMTP credentials, or any URL</span>
+<span class="cmt">#    with credentials embedded. The evidence pack's own instructions say the same: those</span>
+<span class="cmt">#    files are never sent, because a leaked audit artefact is a second incident.</span>
+<span class="cmt">#  · an invoice, a client count, or a revenue figure. Nothing</span>
+<span class="cmt">#    in the published pack evidences them, and the commercial evidence file states that it</span>
+<span class="cmt">#    proves a published offer, not a sale.</span>
+<span class="cmt">#</span>
+<span class="cmt"># what I can do instead: walk the sample deliverable section by section, show the</span>
+<span class="cmt"># self-audit and the control matrix side by side, and run the reproduction steps of an</span>
+<span class="cmt"># open finding of mine until it fails closed.</span></pre>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="interview">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ENTREVISTA</p>
+
+                    <h2>Lo que de verdad pregunta un líder de seguridad sobre el trabajo con clientes.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    No "¿sabes encontrar un IDOR" — eso se prueba en otra parte de este sitio.
+                    Entregar un servicio invita a preguntas de criterio, y las de abajo son las que a mí
+                    me preocuparían legítimamente estando en la silla del entrevistador.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q1</span>
+
+                    <h3>"Esto es una página de servicio sin un informe de cliente. ¿Por qué debería creer algo de esto?"</h3>
+
+                    <p>
+                        No deberías tener que hacerlo en esa fila, así que la fila no afirma nada: ni
+                        cifra de encargos, ni rubro, ni clientes anonimizados. Mi propio expediente de
+                        evidencias dice que el paquete que guardo para revisión externa no contiene
+                        artefactos de clientes pagados ni informes de auditoría de terceros, y no voy a
+                        convertir esa ausencia en "confidencial". El servicio nunca ha tenido que mantener
+                        un informe de cliente en privado: todavía no ha tenido uno. Lo que está en esta
+                        página en su lugar es el perímetro verificable — un método de nueve fases
+                        escrito antes de venderse, una
+                        plantilla de informe de 20 secciones, un entregable de muestra que prueba su
+                        propia ficción con direcciones reservadas, y una autoauditoría de mi plataforma
+                        que reporta 26 hallazgos y admite que diez controles no existen. El término de
+                        confidencialidad — cinco años, sin nombre de cliente, captura ni hallazgo sin
+                        autorización escrita — es real y ya está escrito en la plantilla; solo que no
+                        explica la fila vacía. Si el trabajo entregado es decisivo para ti, pídeme un
+                        recorrido en vivo del formato sobre la muestra, o la llamada de referencia cuando
+                        exista un cliente que haya aceptado una. Prefiero perder ese punto a inventarme un
+                        número para ganarlo.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q2</span>
+
+                    <h3>"Un cliente no va a arreglar el hallazgo alto. ¿Qué haces realmente?"</h3>
+
+                    <p>
+                        Primero compruebo si mi severidad es defendible en sus términos, porque un
+                        hallazgo que dice "alto" sin una consecuencia de negocio pierde todas las
+                        discusiones internas que el ingeniero del cliente tenga que dar. La ficha
+                        por lo tanto obliga los dos: impacto técnico y qué proceso, dato, obligación o ingreso
+                        queda expuesto. Luego dejo el estado en el informe como <em>abierto</em> con un
+                        dueño y una fecha, y pido una aceptación de riesgo por escrito al contacto nombrado
+                        en el anexo de alcance. Su decisión, su firma, mi registro — ese es un resultado
+                        legítimo y lo documento como tal. No lo vuelvo a probar en silencio, no publico
+                        nada, y no arreglo la estética del informe moviéndolo a "aceptado" de una forma que
+                        haga desaparecer el riesgo. La parte incómoda es real: soy un consultor individual
+                        y quien decide si un hallazgo se arregla es también quien me paga. El control sobre
+                        esa presión no es mi criterio, es que cada hallazgo lleva la condición de
+                        reproducción, así que el ingeniero del cliente puede comprobar si tuve razón o no
+                        sin leer una palabra de lo que escribí.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q3</span>
+
+                    <h3>"El cliente dice 'prueba todo lo que tenemos'. ¿Cómo manejas ese alcance?"</h3>
+
+                    <p>
+                        Trato esa frase como una petición que aún no puedo ejecutar, y la conversación la
+                        convierte en una lista: aplicaciones exactas, dominios, ambientes y flujos, cada
+                        uno con la propiedad o la autorización confirmada por escrito, las exclusiones
+                        escritas al lado, y una confirmación de terceros para cualquier cosa detrás de un
+                        CDN, un WAF o un proveedor de nube con el que no tengo relación. Lo que no está en
+                        la lista queda fuera; un activo nuevo a mitad de la ventana necesita un adendum, no
+                        mi juicio. También digo con claridad qué nunca entra en alcance por defecto —
+                        denegación de servicio, ingeniería social, acceso físico, redes internas,
+                        aplicaciones móviles. La razón por la que soy estricto aquí es que "todo" es como
+                        terminas probando la página de login durante tres días y llamándolo cobertura; y
+                        porque probar un activo que el cliente no posee no es un error de alcance, es un
+                        incidente. Si la respuesta honesta a un presupuesto pequeño es que no se puede
+                        cubrir todo, la respuesta es el diagnóstico pasivo primero, y la decisión que ese
+                        habilita.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q4</span>
+
+                    <h3>"¿Cómo evitas inflar la severidad para justificar la factura?"</h3>
+
+                    <p>
+                        Tres mecanismos, y solo uno de ellos es mi criterio. Un hallazgo no es reportable
+                        hasta que se reprodujo con la prueba de concepto mínima — la salida de un escáner
+                        que yo no validé no es un hallazgo, es ruido que elegí no vender. La severidad es
+                        una banda, y la prioridad se calcula aparte a partir de seis factores ponderados,
+                        así que un hallazgo "fácil de arreglar" en un flujo crítico no lo rebaja la
+                        aritmética; mi propia plantilla dice explícitamente que un hallazgo crítico con
+                        impacto masivo no debe degradarse porque el arreglo sea barato. Y la distribución
+                        se reporta como sale: cuando audité mi propio producto, el resultado fue 0
+                        críticos, 2 altos, 7 medios, 10 bajos, 7 informativos, y uno de los dos altos se
+                        calificó alto y no crítico porque necesita un CDN o un paquete comprometidos para
+                        dispararse — explotabilidad baja, impacto crítico. Ese es el mismo razonamiento que
+                        aplico en un sistema de cliente, y va contra el incentivo, que es justo el punto.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q5</span>
+
+                    <h3>"Tu propio producto necesitó una auditoría con 26 hallazgos y diez controles faltantes. ¿Por qué confiaría en tu trabajo en el de otro?"</h3>
+
+                    <p>
+                        Por lo que la matriz hace con esos diez. Cada fila declara el estado, la evidencia
+                        en archivo y línea, la brecha, y una prioridad; la regla de mantenimiento del
+                        propio archivo es que un control en un commit sin pushear no está cerrado hasta que
+                        se pushea y, cuando aplica, se despliega y se confirma contra producción. Así que
+                        el oráculo de estado de pago C-21 dice "arreglado en el commit eeb3408, sin
+                        desplegar" en la captura del 2026-11-08, y solo cambia cuando el release salió el
+                        2026-11-12 con el endpoint de readiness y HSTS preload verificados en el sitio en
+                        vivo. Una auditoría limpia de mi propio sistema no te diría nada salvo que la
+                        escribí yo. Lo que te dice algo es que dejé las filas abiertas abiertas en el
+                        documento, fechó la captura, y no sobreescribí los estados del 2026-11-08 cuando
+                        llegó la actualización del 2026-11-12. El mismo documento también es explícito
+                        sobre lo que no es: no una certificación, no una opinión de cumplimiento, y no ISO
+                        27001 ni SOC 2.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q6</span>
+
+                    <h3>"Una persona, sin certificaciones, sin segundo revisor. ¿Qué pasa cuando te equivocas, o no estás disponible?"</h3>
+
+                    <p>
+                        Las tres cosas son ciertas. Nada está otorgado: eJPT está en preparación y OSCP en
+                        curso. Hay una tensión pública aquí que no voy a suavizar — la página "acerca de"
+                        de la práctica todavía dice "eJPT certified", el archivo de límites de mi
+                        expediente de evidencias marca esa frase como no verificable porque ningún enlace de
+                        Credly ni certificado descargable la respalda, y su instrucción para mí era quitar
+                        la frase o calificarla. Esa corrección sigue pendiente en ese sitio, y esta página
+                        no repite la afirmación. No hay un turno 24/7, así que las ventanas se reservan con
+                        anticipación
+                        y el documento del servicio dice quién responde por qué. Cuando me equivoco, el
+                        informe está escrito para que equivocarse sea barato de demostrar: pasos de
+                        reproducción, petición y respuesta redactadas, el activo exacto, y un campo de
+                        estado que el cliente puede mover. Mi propia lista de calidad termina con "el
+                        informe fue revisado por una segunda persona", y en una práctica de una persona esa
+                        es la casilla que no puedo marcar con honestidad — mi sustituto es volver a correr
+                        la reproducción en frío, días después, contra las mismas cuentas, lo cual es mejor
+                        que nada y peor que un par. Prefiero que le pongan precio a esa limitación ahora a
+                        que la descubran en un hallazgo que no esperaban.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="limits">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LÍMITES Y RIESGO RESIDUAL</p>
+
+                    <h2>Lo que estas auditorías no pueden probar, incluso cuando salen perfectas.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    El primer bloque es el que un revisor querrá usar en contra de la página. Los demás son
+                    los que yo querría que un cliente leyera antes de firmar.
+                </p>
+
+            </div>
+
+            <div class="callout callout--warn reveal">
+
+                <h3>No aparece aquí ningún informe de cliente, y la razón es que no hay ningún informe de cliente que dejar fuera</h3>
+
+                <p>
+                    Un entregable publicado nombraría una empresa, un dominio, un stack tecnológico y un
+                    conjunto de debilidades sin arreglar, y el término de confidencialidad prohibiría
+                    publicar eso sin autorización escrita. Esa regla nunca ha tenido que aplicarse aquí: el
+                    expediente de evidencias que mantengo para revisión externa no contiene artefactos de
+                    clientes en absoluto — ni órdenes, ni correos, ni datos personales — porque no hay
+                    clientes pagados ni auditorías a terceros en él. Así que esta página describe un proceso
+                    y una autoauditoría publicada, y nada numérico sobre trabajo con clientes. Quien
+                    necesite prueba de encargos entregados tiene exactamente dos opciones hoy: un recorrido
+                    en vivo del formato usando el entregable de muestra, o la autoauditoría de mi propia
+                    plataforma, que es el único artefacto de auditoría completo que existe para publicar.
+                    Una llamada de referencia se convierte en una tercera opción cuando exista un cliente
+                    que haya aceptado una. No voy a tapar eso con una cifra de hallazgos.
+                </p>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Lo que una evaluación no puede establecer</h3>
+
+                <p>
+                    Es una declaración en un momento dado sobre el estado de un sistema durante una ventana
+                    acordada, y el estado puede cambiar al día siguiente. No certifica la ausencia de
+                    vulnerabilidades, no certifica cumplimiento regulatorio, y no incluye remediación,
+                    despliegue ni monitoreo salvo que se compren por separado. La cobertura está acotada por
+                    lo que el cliente me dio: la calidad del resultado depende de las cuentas de prueba, los
+                    roles y la información que aportó, y una auditoría Express no incluye las APIs que la
+                    aplicación no consume. Una auditoría profunda no es una revisión de código fuente. Y la
+                    lista de exclusiones se escribe en el informe en lugar de dejarse a la inferencia —
+                    denegación de servicio, ingeniería social, acceso físico, redes internas y aplicaciones
+                    móviles quedan fuera salvo que se coticen por separado.
+                </p>
+
+                <h3>Una reevaluación aprobada significa menos de lo que la gente cree</h3>
+
+                <p>
+                    El servicio de reevaluación cubre los hallazgos del informe de referencia y nada más;
+                    deliberadamente no caza nuevos. Así que "todos los hallazgos cerrados" es una declaración
+                    sobre una lista, no sobre un sistema, y la sección de cierre de cada informe tiene que
+                    decirlo en los términos del propio cliente. Mi matriz es el ejemplo más claro de la
+                    brecha que esto deja entre un control que existe y un control que opera: el borrado web
+                    de eventos de seguridad está implementado pero solo se invoca al arrancar la aplicación,
+                    y la tabla de auditoría de administración tiene una política declarada de dos años sin
+                    ningún borrado detrás.
+                </p>
+
+                <h3>Riesgos de proceso que no he cerrado</h3>
+
+                <ul>
+
+                    <li>
+                        <strong>Los términos de retención se contradicen entre sí.</strong> La metodología
+                        destruye la evidencia treinta días después de la entrega, guarda el informe doce
+                        meses y el expediente cinco años; el documento mismo señala que la política de
+                        privacidad pública y la política de la plataforma interna de casos declaran
+                        periodos más largos, y que cuál prevalece debe acordarse antes de la firma. Mientras
+                        no se resuelva, no puedo prometerle a un cliente una única fecha de borrado.
+                    </li>
+
+                    <li>
+                        <strong>El andamiaje comercial no está revisado.</strong> Diez contratos y un NDA
+                        son borradores de trabajo que no han pasado por un abogado colombiano; el seguro de
+                        responsabilidad civil no está contratado; quien opera es una persona natural sin
+                        NIT, así que un cliente que necesite una persona jurídica para comprar se caerá en
+                        ese paso.
+                    </li>
+
+                    <li>
+                        <strong>La práctica es un punto único de fallo.</strong> Una persona ejecuta, así que
+                        una ventana que se retrasa es una ventana que se mueve, y no hay una ruta de
+                        escalación 24/7 que se pueda vender con honestidad.
+                    </li>
+
+                    <li>
+                        <strong>El generador de entregables es una plantilla, no un escáner.</strong> Los
+                        informes se renderizan desde un archivo estructurado de hallazgos hacia plantillas
+                        ejecutiva y técnica. Garantiza consistencia de formato y nada sobre la calidad de
+                        la detección, y la matriz de capacidades dice que los artefactos se producen desde
+                        un ejemplo y no desde un motor automatizado.
+                    </li>
+
+                    <li>
+                        <strong>Las referencias que ve el cliente están por detrás de mi propia práctica.</strong>
+                        El documento de metodología que lee un cliente nombra OWASP Top 10 (2021), WSTG y
+                        ASVS 4.0.3 nivel 1; la auditoría que sí ejecuté sobre mi propia plataforma está
+                        escrita contra Top 10:2025 y 17 capítulos del ASVS 5.0 nivel 2. Misma disciplina,
+                        baseline más nuevo, y el documento publicado no lo ha alcanzado.
+                    </li>
+
+                    <li>
+                        <strong>Mi propia superficie todavía no es un buen anuncio.</strong> En la captura de
+                        la matriz, los secretos en reposo no estaban cifrados, el alerting no existía, los
+                        respaldos estaban probados en local pero nunca habían corrido contra un repositorio
+                        real, el sitio corría en una sola instancia de plan gratuito sin RTO ni RPO
+                        definidos, y el endpoint de estado reporta
+                        <em>last_security_review: null</em>. La actualización del 2026-11-12 mueve parte de
+                        eso — TOTP sellado, alerting SEV1 por correo, el límite de cuerpo desplegado — y
+                        deja el resto abierto: ningún destino de respaldo acordado que haya corrido de
+                        verdad, sin RTO ni RPO, y un campo de estado que sigue en null. Nada de eso es una
+                        afirmación que yo quisiera hacer en nombre de un cliente.
+                    </li>
+
+                </ul>
+
+                <h3>Secretos, credenciales y datos personales</h3>
+
+                <p>
+                    Nada de esta página está citado de una credencial. Durante la preparación confirmé que
+                    un directorio del árbol de trabajo de la práctica guarda una clave privada SSH y su
+                    mitad pública junto a un archivo de contraseña en texto plano para un transporte de
+                    respaldo, y que los archivos de ambiente del árbol de la aplicación guardan claves de
+                    proveedores y de pagos; leí solo lo suficiente de cada uno para clasificarlo, y aquí no
+                    se reproduce ningún valor, fragmento ni URL con credenciales de ninguno de ellos. La
+                    misma regla aplica al material de cliente: ningún <em>.env</em>, ninguna base de datos,
+                    ninguna captura de administración, ningún correo de cliente sale de la carpeta del
+                    servicio. Cuando un hallazgo involucra un secreto, esta página y cada informe nombran
+                    la clase del secreto y su ubicación, nunca el contenido — que es también lo que exigen
+                    las reglas de manejo de evidencias de la metodología.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--sec band" id="not-claiming">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LO QUE NO AFIRMO</p>
+
+                    <h2>Lo que no estoy afirmando en esta página.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Escrito como lista porque una página de portafolio falla en silencio cuando el lector
+                    encuentra el exceso por sí mismo.
+                </p>
+
+            </div>
+
+            <div class="callout reveal">
+
+                <ul>
+
+                    <li><strong>Sin certificaciones.</strong> eJPT en preparación, OSCP en curso, nada otorgado, sin CPE/CISSP/OSWE, y sin dar a entender ninguna credencial de formación.</li>
+
+                    <li><strong>Sin CVEs, sin ids de bug-bounty, sin salón de la fama de divulgación.</strong> Nada de eso existe en mis registros.</li>
+
+                    <li><strong>Sin identidad de clientes.</strong> No hay nombre, dominio, número de registro, NIT, persona de contacto ni dato de contacto que publicar, porque esta página no declara ningún trabajo entregado a terceros.</li>
+
+                    <li><strong>Sin cifras de resultados de cliente.</strong> No hay conteos de hallazgos, distribuciones de severidad, tasas de remediación ni plazos de encargos de cliente, porque no se declara ningún encargo y no puedo citar un archivo de uno.</li>
+
+                    <li><strong>Sin número de clientes, sin ventas, sin ingresos.</strong> La evidencia comercial del expediente prueba una oferta publicada y un checkout funcionando, y declara que no prueba ventas ni demanda.</li>
+
+                    <li><strong>Sin certificación de cumplimiento.</strong> Ni ISO 27001, ni SOC 2, ni una certificación local de rubro; mi propia matriz de controles dice "no lo afirmes" en su tabla de aserciones.</li>
+
+                    <li><strong>Sin afirmar que lo que audité es seguro.</strong> Incluida mi propia plataforma, y por eso la matriz publica diez controles ausentes.</li>
+
+                    <li><strong>El informe de muestra no es un caso de cliente.</strong> Su empresa, sus activos, sus direcciones y sus hallazgos son inventados, y cada dirección está en un rango de documentación reservado.</li>
+
+                    <li><strong>Sin afirmación de herramienta.</strong> La aplicación web y la plataforma interna de casos son infraestructura de negocio y de evidencia. No corren escaneos, y nada de esta página debe leerse como un sustituto de un escáner.</li>
+
+                    <li><strong>Sin equipo, sin oficina, sin políticas, sin cobertura 24/7.</strong> Un practicante operando como persona natural desde Chía, Cundinamarca.</li>
+
+                </ul>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">FUENTES PRIMARIAS</p>
+
+                    <h2>Los archivos detrás de cada cifra de esta página.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Rutas locales, no enlaces: el repositorio de la plataforma es privado, y los documentos
+                    de auditoría se mantienen fuera del control de versiones a propósito. Abro cualquiera de
+                    ellos en pantalla.
+                </p>
+
+            </div>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>El método</h4>
+                    <p><em>docs/empresa/04-metodologia-auditoria-web.md</em> — 9 fases, 6 principios, las reglas de pruebas en producción, los plazos de manejo de evidencia, los entregables por modalidad y la lista de control de calidad de 9 ítems.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>El formato del entregable</h4>
+                    <p><em>docs/empresa/07-plantilla-informe.md</em> — 20 secciones, la ficha de hallazgo de 13 partes, la escala de severidad de 5 bandas, la ponderación de 6 factores, y los tres ejemplos resueltos que están marcados como ficticios y no deben reutilizarse con un cliente real.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Cerrar hallazgos</h4>
+                    <p><em>docs/empresa/08-guia-remediacion-retesting.md</em> — cómo leer un hallazgo, el ordenamiento de seis factores, los patrones de corrección por clase, y qué cubre una reevaluación y qué se niega a cubrir.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>La autoauditoría</h4>
+                    <p><em>AUDITORIA_SEGURIDAD_2026-11-04.md</em> — 785 líneas, 26 hallazgos con evidencia archivo:línea, tabla de fronteras de confianza, cobertura OWASP Top 10:2025 y 17 capítulos de ASVS 5.0 L2.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>La matriz de controles</h4>
+                    <p><em>MATRIZ_CONTROLES_2026-11-07.md</em> — 233 líneas, 47 controles, la tabla de actualización del 2026-11-12, las aserciones que haré y las que no, y el plan de cierre priorizado.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>El expediente externo de evidencias</h4>
+                    <p><em>evidencias-izkuna/</em> — 10 archivos numerados más las capturas crudas, fechados 2026-11-13: respuestas de la API, cabeceras, TLS, DNS, la corrida de JUnit, 10 capturas de pantalla y un manifiesto SHA-256 de todo el conjunto.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>El archivo de límites</h4>
+                    <p><em>evidencias-izkuna/07-LIMITES-Y-DECLARACIONES.md</em> — lo que no se puede afirmar: no hay empresa, no hay NIT, no hay cifras de clientes, no hay ingresos, no hay credenciales sin verificar, no hay evidencia de auditorías de terceros en el paquete.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>El código de la propia práctica</h4>
+                    <p><em>izkutna-web/</em> en el commit <em>b296b81</em> — 14 migraciones, 24 módulos de router, 133 rutas, 28 archivos de prueba, 8 entradas de catálogo, 10 contratos en borrador, 7 plantillas de entregable.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Lo que no está ahí</h4>
+                    <p>Ningún informe de cliente, ningún anexo de alcance firmado, ninguna correspondencia con clientes, ningún valor de credencial, ninguna factura. Si una frase de esta página necesitara uno de esos para ser cierta, esa frase no estaría aquí.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--sec">SIGUIENTE PASO</p>
+
+            <h2>Recorre el método conmigo, y luego intenta romper el proceso.</h2>
+
+            <p>
+                Corre las comprobaciones de solo lectura de arriba contra el sitio en vivo: el conteo del
+                catálogo, el endpoint de estado con su campo de revisión vacío, las cabeceras de seguridad,
+                las direcciones reservadas que prueban que la muestra es ficticia. Después abro la
+                autoauditoría y la matriz de controles lado a lado, y podemos discutir las partes que
+                duelen — un hallazgo alto que un cliente se negó a arreglar, un alcance ambiguo, una
+                severidad que habría sido tentador inflar, y las diez filas de mi propia matriz que dicen
+                que el control todavía no existe.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item" href="../../security-es.html">
+                    <span class="social-label"><b>Todos los expedientes</b><span>security-es.html — seis casos, una página</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="https://izkuna.site/sample-report" target="_blank" rel="noopener noreferrer">
+                    <span class="social-label"><b>El entregable de muestra</b><span>Snapshot, Express y Deep — datos ficticios, etiquetados</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../about-es.html">
+                    <span class="social-label"><b>Acerca de</b><span>Dos tracks, y las certificaciones que no tengo</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../index-es.html">
+                    <span class="social-label"><b>Inicio</b><span>Track de juegos y el resto</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Escríbeme</a>
+
+                <a href="../../security-es.html" class="button button-secondary">Volver a los casos de seguridad</a>
+
+                <a href="./index.html" class="button button-secondary" lang="en">Versión en inglés</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="../../games-es.html">Juegos</a>
+            <a href="../../security-es.html">Seguridad</a>
+            <a href="../../writing-es.html">Artículos</a>
+            <a href="../../about-es.html">Acerca de</a>
+            <a href="../../security.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../../js/main.js"></script>
+
+</body>
+</html>

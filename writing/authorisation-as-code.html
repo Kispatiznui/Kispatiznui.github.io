@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Authorisation as code, not as a promise | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Rules of engagement written in prose get ignored under deadline pressure. How XAvius enforces them in the tool path: a declarative policy kernel, a per-tenant egress guard that is the real barrier, an append-only hashed ledger anchored to S3 with Object Lock, and the self-audit that rejected the deployment.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Authorisation as code, not as a promise">
+    <meta property="og:description" content="A scope declared in a document is not a control. Notes on enforcing rules of engagement in the tool path, and on the audit that told me my own design was not shippable.">
+    <meta property="og:url" content="https://kispatiznui.github.io/writing/authorisation-as-code.html">
+
+    <meta property="article:published_time" content="2026-11-08">
+
+    <link rel="alternate" hreflang="es" href="./authorisation-as-code-es.html">
+    <link rel="alternate" hreflang="en" href="./authorisation-as-code.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="../index.html"   class="nav-link">Home</a>
+            <a href="../games.html"    class="nav-link">Games</a>
+            <a href="../security.html" class="nav-link nav-link--sec">Security</a>
+            <a href="../writing.html"  class="nav-link nav-link--sec active" aria-current="page">Writing</a>
+            <a href="../about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="authorisation-as-code.html" aria-current="true" lang="en">EN</a>
+                <a href="authorisation-as-code-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">WRITING · CONTROL PLANE</p>
+
+            <h1>
+                Authorisation as code,
+                <br>
+                <span>not as a promise.</span>
+            </h1>
+
+            <p class="page-intro">
+                Every engagement has rules of engagement. The ones written in prose are the ones that
+                break first, usually at 2 a.m. under a deadline, because nothing in the tool path
+                objects. XAvius is an agent orchestrator I built so that the tool path objects: the
+                model proposes, the policy kernel authorises, the network imposes, the ledger proves.
+                This is how each of those four verbs is implemented — and what my own audit of it
+                concluded.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">XAvius 2.0.0</span>
+                <span class="chip chip--sec">Policy kernel</span>
+                <span class="chip chip--muted">10 min read</span>
+                <span class="chip chip--muted">8 November 2026</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <nav class="toc reveal" aria-label="Contents">
+
+                <a href="#promise">1 · Prose does not fail closed</a>
+                <a href="#policy">2 · The policy is the file</a>
+                <a href="#layers">3 · Three layers, one of them real</a>
+                <a href="#refusals">4 · Refusals logged as loudly as successes</a>
+                <a href="#ledger">5 · A ledger that cannot be edited quietly</a>
+                <a href="#audit">6 · The audit that said no</a>
+                <a href="#typed">7 · The human half of the gate</a>
+                <a href="#limits">8 · What is still not true</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+    <section class="band band--sec">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="promise">1 · Prose does not fail closed</h2>
+
+                <p class="lead">
+                    A document can say "only touch 10.0.0.0/24, only between 09:00 and 18:00, no more
+                    than 30 calls a minute". It cannot stop a tool from doing something else. Only a
+                    layer below the tool can.
+                </p>
+
+                <p>
+                    XAvius wraps an existing MCP tool server (dryhack) and puts three things between it
+                    and the network: a policy engine that reads a declarative file per tenant, an
+                    egress guard that shares the tool's network namespace and drops everything not on
+                    the tenant's allowlist, and an append-only ledger that records the outcome of both
+                    — including the denials. A single published port in front of all of it, an OAuth
+                    2.1 bearer token, and no way to pass a tenant as a request parameter: the tenant
+                    comes from a token claim.
+                </p>
+
+                <p>
+                    The design constraint I cared about most is that the operator should not be able
+                    to be "a bit out of scope" by accident. If a control depends on remembering to be
+                    careful, it is a wish. So each rule has to live in a place where violating it is a
+                    typed failure — a 403, an iptables drop, a chain that will not verify — rather
+                    than a behaviour.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="policy">2 · The policy is the file</h2>
+
+                <p>
+                    One file per tenant, in the repository's documented format:
+                </p>
+
+                <div class="code">
+<span class="key">version</span>: 1
+<span class="key">name</span>: lab-default
+
+<span class="key">allowlist</span>:
+  <span class="key">cidrs</span>:
+    - <span class="val">192.168.1.0/24</span>
+    - <span class="val">10.20.0.0/16</span>
+  <span class="key">domains</span>:
+    - <span class="val">lab.example.com</span>
+
+<span class="key">time_window</span>:
+  <span class="key">enabled</span>: false        <span class="cmt"># when true, anything outside the window is denied</span>
+  <span class="key">start</span>: "09:00"
+  <span class="key">end</span>: "18:00"
+  <span class="key">timezone</span>: Europe/Madrid
+  <span class="key">days</span>: [mon, tue, wed, thu, fri]
+
+<span class="key">rate_limit</span>:
+  <span class="key">enabled</span>: true
+  <span class="key">max_calls</span>: 30
+  <span class="key">window_seconds</span>: 60
+
+<span class="key">tools</span>:
+  <span class="key">allowed</span>: [<span class="val">shell</span>, <span class="val">curl</span>, <span class="val">python</span>, <span class="val">browser</span>]
+  <span class="key">max_timeout_seconds</span>: 300
+</div>
+
+                <p>
+                    The validation rules are the interesting half, because they are the ones that
+                    close the exits a clever operator would use:
+                </p>
+
+                <ul>
+
+                    <li>
+                        <span class="mono">0.0.0.0/0</span> is rejected outright. A policy that
+                        re-enables the whole internet is not a policy, so it cannot be written.
+                        IPv6 CIDRs are rejected too, and IPv6 egress is blocked entirely rather than
+                        left unmanaged.
+                    </li>
+
+                    <li>
+                        Domains are resolved <em>when the policy is applied</em>, and re-resolved every
+                        30 seconds in maintenance, each resolved IPv4 entering the egress as a
+                        <span class="mono">/32</span>. If a domain stops resolving, the apply fails and
+                        the previous policy stays in force. A control that degrades to "allow" when
+                        DNS is having a bad day is a denial-of-service assist.
+                    </li>
+
+                    <li>
+                        The tool allowlist cannot be empty, unknown argument keys return
+                        <span class="mono">422</span>, and every per-tool timeout is clamped to
+                        <span class="mono">max_timeout_seconds</span> — including the browser tool's
+                        milliseconds, which are validated against the ceiling × 1000 rather than
+                        trusted.
+                    </li>
+
+                    <li>
+                        Tenants are provisioned by editing a registry file and restarting. There is no
+                        auto-provisioning, absolute policy paths and <span class="mono">..</span> are
+                        rejected, and two tenants sharing one policy file is rejected at load — because
+                        "shared" is how cross-tenant reachability starts.
+                    </li>
+
+                </ul>
+
+                <p>
+                    Thirteen invalid-policy shapes are tested: unknown fields, malformed CIDR,
+                    <span class="mono">0.0.0.0/0</span>, IPv6, a timezone missing from the IANA base,
+                    empty tools or days, a malformed time, a zero rate limit, an invalid domain,
+                    version 2, a bad tenant name. All thirteen are rejected at apply, not at request
+                    time. Fail earlier is the only cheap kind of safety.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="layers">3 · Three layers, one of them real</h2>
+
+                <p>
+                    It would be easy to stop at the policy engine and call the design finished, because
+                    the engine returns a clean 403 with a reason string. That is also the layer an
+                    operator can talk their way past — a dependency can be imported, a socket can be
+                    opened by hand, a bug can skip the check. So the engine is not the barrier. The
+                    README says this in one line, and I wrote it there deliberately:
+                </p>
+
+                <blockquote>
+                    "The <span class="mono">scope</span> dryhack declares is NOT enforcement; the
+                    guard is the real barrier."
+                </blockquote>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>Each layer, what it stops, and what it cannot stop</caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Layer</th>
+                                <th scope="col">Mechanism</th>
+                                <th scope="col">Stops</th>
+                                <th scope="col">Cannot stop</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <th scope="row">Identity</th>
+                                <td>OAuth 2.1 JWT, RS256, tenant from a claim</td>
+                                <td>A request with no token (<span class="mono">401</span> with a
+                                    <span class="mono">WWW-Authenticate</span> resource-metadata
+                                    pointer) or no role (<span class="mono">403</span>)</td>
+                                <td>A valid token used within its role but outside intent</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Policy kernel</th>
+                                <td>Declarative YAML per tenant, evaluated in-process</td>
+                                <td>Out-of-scope targets, disallowed tools, expired windows, rate
+                                    budget — before anything is executed</td>
+                                <td>Anything that bypasses the orchestrator entirely</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Egress guard</th>
+                                <td>Same netns as the tool, default-deny iptables, per-tenant network
+                                    and namespace</td>
+                                <td>Packets — regardless of which code sent them</td>
+                                <td>The container's own resolver
+                                    (<span class="mono">127.0.0.11:53</span>) is reachable: a residual
+                                    channel</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Ledger</th>
+                                <td>Append-only SQLite, global SHA-256 chain, external anchors</td>
+                                <td>Quiet rewriting of what happened</td>
+                                <td>Something that never got recorded in the first place</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    The guard layer is the one I would defend in an interview, and it is provable. Each
+                    tenant runs its own tool instance and its own guard in the same network namespace,
+                    on a dedicated Docker network (<span class="mono">xavius-tenant-{tenant}</span>)
+                    with its own volume. The guard starts default-deny, installs an atomic iptables
+                    chain containing only that tenant's allowlist, and additionally hard-denies cloud
+                    metadata endpoints —
+                    <span class="mono">169.254.169.254</span>,
+                    <span class="mono">169.254.170.2</span>,
+                    <span class="mono">100.100.100.200</span> — and the orchestrator's own resolved IP,
+                    so that a generous allowlist cannot be used to reach the control plane it is
+                    standing inside.
+                </p>
+
+                <p>
+                    The test that matters is the one that skips my code. From the acceptance table:
+                    ACME calling Globex returns <span class="mono">403 outside_allowlist</span> at the
+                    kernel — and
+                    <span class="mono">docker exec dryhack-acme curl 10.0.1.50</span> fails as well,
+                    with the policy engine not involved at all. There is no route between the two
+                    tenant networks, and the guard's chain contains only
+                    <span class="mono">10.0.0.0/24</span>. A control that only works when the software
+                    cooperates is a race condition with extra steps.
+                </p>
+
+                <p>
+                    The same asymmetry is why the tool container has <span class="mono">cap_drop:
+                    ALL</span>, no <span class="mono">NET_RAW</span>, runs as uid 1000, and mounts a
+                    read-only rootfs with only <span class="mono">/tmp</span> and
+                    <span class="mono">$HOME</span> on tmpfs. A visible side effect:
+                    <span class="mono">nmap -sS</span> does not work in this environment, so scans run
+                    <span class="mono">-sT</span>. Fewer privileges means the toolchain behaves less
+                    like the tutorial, and I would rather state that cost than quietly add
+                    <span class="mono">NET_RAW</span> back.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="refusals">4 · Refusals logged as loudly as successes</h2>
+
+                <p>
+                    If a system records what it did and not what it refused, then after an incident
+                    there is no difference between "not in scope" and "in scope and I did not do it".
+                    Every execution, every denial, every policy change and every checkpoint lands in
+                    the same ledger with its <span class="mono">tenant_id</span> attached.
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>Outcome codes on <span class="mono">POST /execute</span>, and where each one is recorded</caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Code</th>
+                                <th scope="col">Meaning</th>
+                                <th scope="col">Ledger entry</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <th scope="row">200</th>
+                                <td>Authorised and executed</td>
+                                <td>Yes — the payload is chained</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">401</th>
+                                <td>No token; the challenge names the resource-metadata endpoint</td>
+                                <td>Unauthenticated, so tenant-scoped only where a claim exists</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">403</th>
+                                <td>Out of policy, out-of-allowlist tool, or insufficient role</td>
+                                <td>Yes, with the denial reason</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">422</th>
+                                <td>Invalid target or unknown argument key</td>
+                                <td>Yes</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">429</th>
+                                <td>Rate budget for <span class="mono">(tenant, host:port)</span> spent</td>
+                                <td>Yes</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">502 / 503</th>
+                                <td>Engine failure / instance, egress or anchor unavailable</td>
+                                <td>Yes — 503 is the fail-closed path</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    A gate has to be cheap enough that nobody wants to route around it, so the
+                    evaluation cost is measured rather than assumed. Against a requirement of under
+                    100 ms, denials carrying a real JWT measured a median of 4 ms, p95 22 ms, maximum
+                    27 ms. For reference on the other side of the same product: the Windows installer
+                    for the CLI measured 1.07 MiB (1 121 079 bytes) against a 15 MB budget, with the
+                    runtime downloaded instead of embedded. Small is not a virtue in itself; it is what
+                    makes the thing get installed on the laptop that is actually in the field.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--sec">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="ledger">5 · A ledger that cannot be edited quietly</h2>
+
+                <p>
+                    SQLite, one table, a global SHA-256 hash chain over the entries, and triggers that
+                    block <span class="mono">UPDATE</span> and <span class="mono">DELETE</span>. That
+                    is already more than "an append-only API", because the API being read-only is a
+                    property of the API, while the triggers are a property of the file. It is not
+                    enough, because anyone with the file can delete it.
+                </p>
+
+                <p>
+                    So the chain is anchored outside the box it lives in. On start, on stop, every 100
+                    entries and every hour, the current checkpoint is written to object storage with
+                    Object Lock in <span class="mono">COMPLIANCE</span> mode (30 days by default),
+                    which is the retention mode that stops the writer — including me — from deleting or
+                    shortening the object before the clock runs out. Verification does not look at the
+                    latest anchor. It walks every checkpoint, chains each one to its recorded
+                    <span class="mono">prev_anchor</span>, and fails if a delete marker appears
+                    anywhere in the version history of an anchored key.
+                </p>
+
+                <figure class="media-card media-card--sec">
+
+                    <div class="card-media card-media--none" role="img" aria-label="Diagram: live SQLite ledger with a SHA-256 chain, periodically anchored to object storage with Object Lock. Verification walks every anchor backwards through prev_anchor; a delete marker, a forged checkpoint, or a live ledger shorter than the last anchor all fail closed.">
+
+                        <svg viewBox="0 0 400 150" role="presentation" focusable="false" style="width:94%; height:auto;">
+                            <g font-family="JetBrains Mono, monospace" font-size="8" fill="currentColor">
+                                <text x="8" y="16" fill-opacity=".55">LIVE LEDGER (SQLite, triggers block UPDATE/DELETE)</text>
+                                <g fill="none" stroke="currentColor" stroke-opacity=".55">
+                                    <rect x="8" y="24" width="46" height="20"></rect>
+                                    <rect x="62" y="24" width="46" height="20"></rect>
+                                    <rect x="116" y="24" width="46" height="20"></rect>
+                                    <rect x="170" y="24" width="46" height="20"></rect>
+                                </g>
+                                <g fill-opacity=".75">
+                                    <text x="15" y="37">#114</text>
+                                    <text x="69" y="37">#115</text>
+                                    <text x="123" y="37">#116</text>
+                                    <text x="177" y="37">#163</text>
+                                </g>
+                                <g stroke="currentColor" stroke-opacity=".45">
+                                    <path d="M54 34h8M108 34h8M162 34h8"></path>
+                                </g>
+                                <text x="8" y="60" fill-opacity=".5">h(n) = sha256(h(n-1) + entry)  ·  every denial, run, policy change</text>
+
+                                <rect x="8" y="70" width="208" height="34" fill="none" stroke="currentColor" stroke-opacity=".4"></rect>
+                                <text x="16" y="84" fill-opacity=".8">ANCHOR POINTS</text>
+                                <text x="16" y="96" fill-opacity=".5">start · stop · every 100 entries · every 1 h</text>
+
+                                <path d="M216 87h16" stroke="currentColor" stroke-opacity=".5"></path>
+                                <path d="M228 83l5 4-5 4" fill="none" stroke="currentColor" stroke-opacity=".5"></path>
+
+                                <rect x="236" y="24" width="156" height="66" fill="currentColor" fill-opacity=".12"></rect>
+                                <text x="244" y="38" fill-opacity=".9">OBJECT STORAGE</text>
+                                <text x="244" y="50" fill-opacity=".6">Object Lock: COMPLIANCE</text>
+                                <text x="244" y="61" fill-opacity=".6">retention 30 d default</text>
+                                <text x="244" y="72" fill-opacity=".6">versioned · delete markers</text>
+                                <text x="244" y="83" fill-opacity=".45">writer cannot shorten it either</text>
+
+                                <path d="M314 90v14" stroke="currentColor" stroke-opacity=".5"></path>
+
+                                <rect x="236" y="106" width="156" height="38" fill="none" stroke="currentColor" stroke-opacity=".5"></rect>
+                                <text x="244" y="119" fill-opacity=".85">VERIFY walks ALL anchors</text>
+                                <text x="244" y="130" fill-opacity=".55">prev_anchor chain + versions</text>
+                                <text x="244" y="140" fill-opacity=".55">delete marker → fail closed</text>
+
+                                <path d="M236 124h-14" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 3"></path>
+                                <text x="8" y="124" fill-opacity=".6">truncation →</text>
+                                <text x="8" y="135" fill-opacity=".45">"live ledger is behind</text>
+                                <text x="8" y="145" fill-opacity=".45"> the anchored checkpoint"</text>
+                            </g>
+                        </svg>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">WHY AN EXTERNAL ANCHOR AT ALL</p>
+
+                        <p>
+                            Two failure modes the local chain cannot see: someone deletes the database,
+                            or someone re-signs a shorter chain that is internally consistent. The
+                            anchor is a copy of the tip that lives under a retention lock, so both
+                            become detectable by comparing rather than trusting.
+                        </p>
+
+                        <p class="footnote">
+                            Hand-drawn from the XAvius README and <span class="mono">docs/DEPLOYMENT.md</span>,
+                            not a screenshot.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+                <p>
+                    Truncation has its own error string, because the two directions of "the numbers do
+                    not match" mean different things: if the live ledger is behind the anchored
+                    checkpoint, entries were removed and the verification reports
+                    <span class="mono">live ledger is behind the anchored checkpoint</span>. Delete
+                    markers fail closed rather than being treated as absent objects.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="audit">6 · The audit that said no</h2>
+
+                <p>
+                    On 2026-11-08 I audited the running stack — Docker Desktop on Windows 10.0.19045,
+                    Docker 29.8.2, WSL2 kernel 6.18.54.1, cgroup v2 — against XAvius 2.0.0, dryhack
+                    2.3.2 and egress-guard 2.0.0, reading the live deployment rather than the
+                    documentation. The verdict at the top of the report is <strong>REJECTED</strong>
+                    for any client with standard security requirements, until three High findings are
+                    closed. Twelve findings in total: three High, five Medium, four Low.
+                </p>
+
+                <p>
+                    The part I find most useful is the split. The multi-tenant isolation, the policy
+                    application and the network control held in every empirical test — no tenant to
+                    tenant path and no egress bypass was found. All three Highs were in the
+                    <em>management</em> plane around those controls:
+                </p>
+
+                <ul>
+
+                    <li>
+                        <strong>The orchestrator still had the full Docker API.</strong> The socket was
+                        mounted and the container was in group 0, which is host root by another name.
+                        Everything I had built to contain a tenant sat behind a component that could
+                        repurpose any container on the host.
+                    </li>
+
+                    <li>
+                        <strong>No verifiable supply chain.</strong> No signature, no SBOM, no
+                        provenance, no scan, no verification at boot. The images were trusted because
+                        I built them.
+                    </li>
+
+                    <li>
+                        <strong>Anchoring was not authenticated and only the latest checkpoint was
+                        verified.</strong> Under orchestrator compromise, older checkpoints could be
+                        truncated or forged undetected — the exact case the anchor exists for.
+                    </li>
+
+                </ul>
+
+                <p>
+                    Two details of the audit itself are worth keeping, because they are method rather
+                    than outcome. I did not run <span class="mono">docker compose down -v</span>, even
+                    though it is the tidy way to finish: that command deletes the SQLite ledger and the
+                    local checkpoints, which is the evidence the audit is supposed to examine. The
+                    stack was audited hot, and every tampering test ran on copies made through SQLite's
+                    own backup API inside the container. No token was printed to a terminal; they were
+                    read from a file and decoded without signature verification for inspection only.
+                </p>
+
+                <p>
+                    The remediations are recorded with an honest status per line, and they are not all
+                    "done". Finding 1 became a broker: the orchestrator no longer mounts the socket,
+                    and <span class="mono">docker-broker</span> exposes five verbs —
+                    <span class="mono">ensure</span>, <span class="mono">destroy</span>,
+                    <span class="mono">status</span>, <span class="mono">cleanup</span>,
+                    <span class="mono">shutdown</span> — behind a token, with tenant validation and
+                    pinned image digests. Finding 3 became anchoring v2: every checkpoint chained by
+                    <span class="mono">prev_anchor</span>, the whole sequence verified, a
+                    <span class="mono">hash_at(count)</span> probe per checkpoint, and object version
+                    listing that fails closed. Others are marked fixed-in-code or partial —
+                    <span class="mono">/health</span>, for instance, now reports
+                    <span class="mono">enforcement: idle</span> when no instance exists, which is the
+                    honest answer to a question the old build did not think to answer.
+                </p>
+
+                <p>
+                    Finding 10 is the one I would show a hiring manager fastest, because it is a
+                    documentation bug with a security shape. The README said the rate limit keyed on
+                    <span class="mono">(tenant, target)</span>; the engine keyed on
+                    <span class="mono">tenant|host</span>. With
+                    <span class="mono">max_calls: 2</span>, the third call to the same host on a
+                    different port returned 429 — a scan of a whole host on
+                    <span class="mono">:8000</span> after
+                    <span class="mono">:80</span> would have been throttled as one target. Fixed to
+                    <span class="mono">(tenant, host:port)</span>, with the docs aligned. The cause was
+                    me writing the promise before the code existed.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="typed">7 · The human half of the gate</h2>
+
+                <p>
+                    A machine-enforced allowlist does not help the case where the tool is allowed and
+                    the action is still wrong — dumping credentials from a host you were permitted to
+                    scan. KITTY and KUROMI, the containerised engagement kits I wrote before XAvius,
+                    handle that with typed phrases, and the wording is the mechanism:
+                </p>
+
+                <ul>
+
+                    <li>
+                        No module generates traffic until the operator types
+                        <span class="mono">I HAVE AUTHORIZATION</span>
+                        (<span class="mono">kitty/core/scope.py</span>).
+                    </li>
+
+                    <li>
+                        Each verb that mutates a system requires a separate typed acceptance,
+                        <span class="mono">I ACCEPT THE IMPACT</span>
+                        (<span class="mono">kuromi/core/gate.py</span>), after the operator has read
+                        what it does.
+                    </li>
+
+                    <li>
+                        Lateral movement binds the phrase to the scope: the operator must type
+                        <span class="mono">I HAVE AUTHORIZATION FOR &lt;count&gt; HOSTS</span> with the
+                        live host count in it. Writing a number in the sentence is a different cognitive
+                        act from clicking a checkbox that already contains it.
+                    </li>
+
+                    <li>
+                        Authorisation does not inherit. Permission to enumerate one host is not
+                        permission to dump its credentials or leave a registry key, so the gate is asked
+                        again.
+                    </li>
+
+                </ul>
+
+                <p>
+                    There is an escape hatch — <span class="mono">KUROMI_CONFIRM_DESTRUCTIVE=0</span>
+                    turns the typed acceptance off — and the README states who it is for: automated
+                    laboratories only, because in a client engagement that line <em>is</em> the proof
+                    the change was approved. Both reports publish their scope, their authorisation and
+                    the impact acceptations as sections of the deliverable, and the runs themselves are
+                    disposable containers on <span class="mono">--rm</span>: the only persistent state
+                    is the reports volume.
+                </p>
+
+                <p>
+                    XAMMU enforces the same idea one layer down, and in a stronger form: its authoriser
+                    is a signed artefact, not a dialogue. An <span class="mono">--authorization</span>
+                    file names the target, the paths, the methods and the budget; a run with an unsigned
+                    authorisation exits 1 <em>before</em> a socket is opened, and the test suite asserts
+                    exactly that ordering. Separate tests prove that a non-authorised host never
+                    receives a request, that a redirect to one is not followed, and that no connection
+                    can be opened outside the one egress module — the scan for
+                    <span class="mono">Dial*</span>, <span class="mono">Listen*</span> and stray
+                    <span class="mono">http.Client</span> uses across the whole source tree is itself a
+                    test.
+                </p>
+
+                <p>
+                    The common shape: put the consent somewhere the happy path has to pass through, and
+                    make the bypass visible. An invisible bypass is not a bypass, it is the design.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="limits">8 · What is still not true</h2>
+
+                <ul>
+
+                    <li>
+                        <strong>The rate limit is per process.</strong> Two orchestrator instances
+                        mean two counters. It is not distributed, and the counters reset when a
+                        tenant's policy is reapplied or the orchestrator restarts.
+                    </li>
+
+                    <li>
+                        <strong>The container resolver is a channel.</strong>
+                        <span class="mono">127.0.0.11:53</span> is allowed so names resolve, which
+                        leaves DNS as a residual exfiltration path. In strict environments: CIDRs only,
+                        plus a controlled resolver. I would rather name this than have a reviewer find
+                        it.
+                    </li>
+
+                    <li>
+                        <strong>The bundled identity provider and object store are development ones.</strong>
+                        Keycloak and Silo come with dev secrets in the compose file. Production means
+                        your IdP and an S3 bucket with Object Lock, dedicated credentials and retention
+                        of at least 30 days.
+                    </li>
+
+                    <li>
+                        <strong>Reaching the ledger's guarantees depends on the fixes above being
+                        deployed.</strong> Anchoring v2 closes the High finding; until it is in the
+                        running stack, the honest claim is "tamper-evident against local edits", not
+                        "tamper-evident against an attacker who owns the orchestrator".
+                    </li>
+
+                </ul>
+
+                <p>
+                    This repository has not been pushed anywhere yet, so there is no public source
+                    reading to point at; the case page on this site is the summary, and the numbers and
+                    findings above are quoted from its README, <span class="mono">docs/POLICIES.md</span>
+                    and <span class="mono">docs/AUDIT-2026-11-08.md</span>. I have not verified the
+                    exact source-file count of the project as a whole and will not guess one.
+                </p>
+
+                <p>
+                    If the design is worth anything, it is worth the audit that rejected it. A control
+                    plane I wrote myself, measured by myself, and refused by myself on three findings —
+                    that is the only version of this I would want a client to read.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">Related</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Security</span>
+                            <span class="chip chip--muted">Method</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="evidence-you-can-re-run.html">
+                                Evidence someone else can re-run
+                            </a>
+                        </h3>
+
+                        <p>
+                            The counterpart to this note: what a measurement looks like when every
+                            number ships with its denominator, its seals and its caveats.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>11 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Game design</span>
+                            <span class="chip chip--muted">Consent</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="containment-loop.html">
+                                Designing a turn clock that punishes standing still
+                            </a>
+                        </h3>
+
+                        <p>
+                            Different field, same instinct: make the state explicit, make the cost
+                            visible, and measure what you assumed.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>9 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Project</span>
+                            <span class="chip chip--muted">Security track</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="../cases/xavius/index.html">
+                                XAvius — the case page
+                            </a>
+                        </h3>
+
+                        <p>
+                            Architecture, the tenant model, the guard, the ledger and the remediation
+                            table.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Track</dt>
+                        <dd>Security</dd>
+
+                        <dt>Version</dt>
+                        <dd>2.0.0</dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label">NEXT STEP</p>
+
+            <h2>Ask me which layer I trust least.</h2>
+
+            <p>
+                It is the policy kernel's view of the target, not the guard's: the engine can be
+                bypassed by a bug and the network cannot. If you would rather pressure-test the
+                reasoning than the code, the three High findings from the audit and their remediation
+                statuses are the shortest way in.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">Email me</a>
+
+                <a href="../security.html" class="button button-secondary">Go to the security track</a>
+
+                <a href="../writing.html" class="button button-secondary">All writing</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="../games.html">Games</a>
+            <a href="../security.html">Security</a>
+            <a href="../writing.html">Writing</a>
+            <a href="../about.html">About</a>
+            <a href="authorisation-as-code-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+<script src="../js/main.js"></script>
+
+</body>
+</html>

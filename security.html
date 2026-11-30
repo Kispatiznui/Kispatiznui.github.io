@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Security engineering — tools, cases and evidence | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Authored security tooling by Luis Felipe Martínez: XAMMU WAF behaviour profiler in Go with 475 tests and Ed25519-signed evidence, KITTY and KUROMI containerised engagement kits, AI Web Intelligence, XAvius policy-gated orchestration, an SSH honeypot lab, and the Izkuna audit method with the audit of his own platform published.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Security engineering — tools, cases and evidence">
+    <meta property="og:description" content="Tools that stay inside a written authorisation and publish evidence someone else can re-run.">
+
+    <link rel="alternate" hreflang="es" href="security-es.html">
+    <link rel="alternate" hreflang="en" href="security.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="index.html"    class="nav-link">Home</a>
+            <a href="games.html"    class="nav-link">Games</a>
+            <a href="security.html" class="nav-link nav-link--sec active" aria-current="page">Security</a>
+            <a href="writing.html"  class="nav-link">Writing</a>
+            <a href="about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="security.html" aria-current="true" lang="en">EN</a>
+                <a href="security-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">TRACK B · SECURITY ENGINEERING</p>
+
+            <h1>
+                Tooling that leaves
+                <br>
+                <span>an audit trail.</span>
+            </h1>
+
+            <p class="page-intro">
+                I write security software with the boring parts built in: a scope gate that
+                refuses before it sends anything, a log that records refusals as well as
+                successes, and output a stranger can verify without trusting me. Five tools, one
+                audit practice, and that practice audited against itself.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">Go · Python · Docker</span>
+                <span class="chip chip--sec">OWASP Top 10 · WSTG</span>
+                <span class="chip chip--sec">Ed25519 evidence</span>
+                <span class="chip chip--sec">Append-only ledger</span>
+                <span class="chip chip--ok">Authorisation-gated by design</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         CASE INDEX
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">Case files</p>
+
+            <div class="case-index reveal">
+
+                <a class="case-row" href="cases/xammu/index.html">
+
+                    <span class="case-id">CASE-01</span>
+
+                    <div>
+                        <h3>XAMMU — perimeter behaviour profiling</h3>
+                        <p>
+                            600 measured exchanges, signed manifest, five-dimension report.
+                            Go 1.22, 21 packages, 475 test functions.
+                        </p>
+                    </div>
+
+                    <span class="sev sev--info">Defensive measurement</span>
+
+                </a>
+
+                <a class="case-row" href="cases/kitty-kuromi/index.html">
+
+                    <span class="case-id">CASE-02</span>
+
+                    <div>
+                        <h3>KITTY &amp; KUROMI — ephemeral engagement kit</h3>
+                        <p>
+                            Thirteen modules across two container images, run from USB with no
+                            host install and nothing persisted after the session.
+                        </p>
+                    </div>
+
+                    <span class="sev sev--info">Red team tooling</span>
+
+                </a>
+
+                <a class="case-row" href="cases/ai-web-intelligence/index.html">
+
+                    <span class="case-id">CASE-03</span>
+
+                    <div>
+                        <h3>AI Web Intelligence — passive posture audit</h3>
+                        <p>
+                            Contracts and SSRF protection landed with tests; the scan engine is
+                            still open. Documented as a partial, not as a product.
+                        </p>
+                    </div>
+
+                    <span class="sev sev--info">Platform · in progress</span>
+
+                </a>
+
+                <a class="case-row" href="cases/xavius/index.html">
+
+                    <span class="case-id">CASE-04</span>
+
+                    <div>
+                        <h3>XAvius — policy-gated agent orchestration</h3>
+                        <p>
+                            OAuth 2.1 with RS256, CIDR and time-window policy kernel, hash-chained
+                            ledger, and a hard deny rule on the orchestrator's own address.
+                        </p>
+                    </div>
+
+                    <span class="sev sev--info">Secure-by-design systems</span>
+
+                </a>
+
+                <a class="case-row" href="cases/ssh-trap/index.html">
+
+                    <span class="case-id">CASE-05</span>
+
+                    <div>
+                        <h3>SSH-Trap — honeypot and threat-intel pipeline</h3>
+                        <p>
+                            Cowrie behind Docker, session capture, multi-source enrichment of
+                            attacker IPs, live terminal dashboard. MIT, tested.
+                        </p>
+                    </div>
+
+                    <span class="sev sev--info">Detection engineering</span>
+
+                </a>
+
+                <a class="case-row" href="cases/client-surface-audits/index.html">
+
+                    <span class="case-id">CASE-06</span>
+
+                    <div>
+                        <h3>Client public-surface audits</h3>
+                        <p>
+                            The practice written down: nine phases behind a signed scope annex, a
+                            20-section bilingual report, a 47-control matrix — plus the audit of my own
+                            platform, summarised here with its open findings still open. No client is
+                            named and no engagement is counted.
+                        </p>
+                    </div>
+
+                    <span class="sev sev--info">Method · self-audit published</span>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         TOOLS
+    ================================================== -->
+
+    <section class="band--sec band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label">AUTHORED TOOLS</p>
+
+                    <h2>Five things I wrote, not things I ran.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Filter by what the tool is for. Every card states the input, the output and
+                    the boundary — the boundary is the part interviewers ask about.
+                </p>
+
+            </div>
+
+            <div class="filter-bar" role="toolbar" aria-label="Filter tools">
+
+                <button class="filter-btn" type="button" data-filter="all" aria-pressed="true">All</button>
+                <button class="filter-btn" type="button" data-filter="measure">Measurement</button>
+                <button class="filter-btn" type="button" data-filter="redteam">Red team</button>
+                <button class="filter-btn" type="button" data-filter="detect">Detection</button>
+                <button class="filter-btn" type="button" data-filter="control">Control plane</button>
+                <span class="filter-count"></span>
+
+            </div>
+
+            <div class="card-grid card-grid--two">
+
+                <!-- XAMMU -->
+
+                <article class="media-card media-card--sec reveal" data-tags="measure">
+
+                    <div class="card-media card-media--none">
+
+                        <svg viewBox="0 0 400 150" role="img" aria-label="Diagram of the XAMMU pipeline: inert corpus, signed authorisation gate, perimeter, signed hash-chained bundle.">
+                            <style>
+                                .bx{fill:none;stroke:#23282c}
+                                .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                                .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                                .hl{fill:#8cc6e8}
+                            </style>
+                            <rect class="bx" x="8" y="52" width="86" height="46"/>
+                            <text class="tx" x="16" y="72">INERT</text>
+                            <text class="tx" x="16" y="84">CORPUS</text>
+                            <path class="ln" d="M94 75h34"/>
+                            <rect class="bx" x="128" y="40" width="72" height="70"/>
+                            <text class="tx hl" x="136" y="66">SIGNED</text>
+                            <text class="tx hl" x="136" y="78">C-09</text>
+                            <text class="tx" x="136" y="94">GATE</text>
+                            <path class="ln" d="M200 75h34"/>
+                            <rect class="bx" x="234" y="52" width="70" height="46"/>
+                            <text class="tx" x="242" y="72">PERIMETER</text>
+                            <text class="tx" x="242" y="84">BEHAVIOUR</text>
+                            <path class="ln" d="M304 75h30"/>
+                            <rect class="bx" x="334" y="30" width="58" height="90"/>
+                            <text class="tx hl" x="341" y="52">ED25519</text>
+                            <text class="tx" x="341" y="66">HASH</text>
+                            <text class="tx" x="341" y="78">CHAIN</text>
+                            <text class="tx" x="341" y="94">BUNDLE</text>
+                        </svg>
+
+                        <span class="card-flag card-flag--sec">Public repo · Apache-2.0</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">CASE-01 · Go CLI</p>
+
+                        <h3>XAMMU — WAF behaviour profiler</h3>
+
+                        <p>
+                            <strong>Input:</strong> an inert marker corpus, one authorised egress
+                            channel, a signed C-09 authorisation.
+                            <strong>Output:</strong> a five-dimension report plus SARIF, over a
+                            hash-chained bundle whose manifest is Ed25519-signed.
+                        </p>
+
+                        <p>
+                            It answers a question most teams cannot: how does this perimeter
+                            actually treat requests? It does not look for vulnerabilities, it
+                            does not exploit, and it refuses to run without the authorisation
+                            file present.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Go files</dt>
+                                <dd>187</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Test funcs</dt>
+                                <dd>475</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Cases / run</dt>
+                                <dd>600</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>p99</dt>
+                                <dd>1 ms</dd>
+                            </div>
+
+                        </dl>
+
+                        <div class="technology-list">
+
+                            <span>Go 1.22</span>
+                            <span>Ed25519</span>
+                            <span>SARIF</span>
+                            <span>SHA-256 chain</span>
+
+                        </div>
+
+                        <p class="card-note card-note--sec">
+                            Open acceptance criteria: CI and an external engineer review. I call
+                            this functional and in review, not approved.
+                        </p>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a class="project-link" href="cases/xammu/index.html">
+                            <span>Case file</span><span>→</span>
+                        </a>
+
+                        <a class="project-link" href="https://github.com/founderkispat/Xammu" target="_blank" rel="noopener noreferrer">
+                            <span>Repository</span><span>↗</span>
+                        </a>
+
+                    </div>
+
+                </article>
+
+
+                <!-- KITTY / KUROMI -->
+
+                <article class="media-card media-card--sec reveal" data-tags="redteam">
+
+                    <div class="card-media card-media--none">
+
+                        <svg viewBox="0 0 400 150" role="img" aria-label="Diagram: one launcher selects either the recon image or the post-exploration image, both ephemeral, both logging every command.">
+                            <style>
+                                .bx{fill:none;stroke:#23282c}
+                                .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                                .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                                .hl{fill:#8cc6e8}
+                            </style>
+                            <rect class="bx" x="10" y="58" width="90" height="36"/>
+                            <text class="tx hl" x="18" y="74">LAUNCHER</text>
+                            <text class="tx" x="18" y="86">exit 75</text>
+                            <path class="ln" d="M100 76h28l10-26"/>
+                            <path class="ln" d="M100 76h28l10 26"/>
+                            <rect class="bx" x="140" y="22" width="110" height="44"/>
+                            <text class="tx" x="148" y="40">KITTY · 770 MB</text>
+                            <text class="tx hl" x="148" y="54">RECON + EVASION</text>
+                            <rect class="bx" x="140" y="86" width="110" height="44"/>
+                            <text class="tx" x="148" y="104">KUROMI · 5.7 GB</text>
+                            <text class="tx hl" x="148" y="118">POST-EXPLORATION</text>
+                            <path class="ln" d="M250 44h40"/>
+                            <path class="ln" d="M250 108h40"/>
+                            <rect class="bx" x="292" y="40" width="98" height="72"/>
+                            <text class="tx" x="300" y="62">EPHEMERAL</text>
+                            <text class="tx" x="300" y="76">CONTAINER</text>
+                            <text class="tx hl" x="300" y="96">EVERY COMMAND</text>
+                            <text class="tx hl" x="300" y="108">LOGGED</text>
+                        </svg>
+
+                        <span class="card-flag card-flag--sec">Local · MIT SECURITY.md</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">CASE-02 · Python + Docker</p>
+
+                        <h3>KITTY &amp; KUROMI — run-from-USB kit</h3>
+
+                        <p>
+                            An engagement environment that installs nothing on the host. Two
+                            layered images: KITTY carries reconnaissance and evasion
+                            (subfinder, httpx, nmap, WAF profiling), KUROMI layers the
+                            post-exploration stack on top of it. A Python launcher with six and
+                            seven modules hands off between them on exit code 75.
+                        </p>
+
+                        <p>
+                            The design constraint that matters: containers are ephemeral by
+                            construction, so artefacts die with the session, while every command
+                            is written to a session log that survives.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Modules</dt>
+                                <dd>13</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Images</dt>
+                                <dd>2</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Host install</dt>
+                                <dd>None</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Persistence</dt>
+                                <dd>Log only</dd>
+                            </div>
+
+                        </dl>
+
+                        <div class="technology-list">
+
+                            <span>Python</span>
+                            <span>Docker Compose</span>
+                            <span>nmap</span>
+                            <span>ProjectDiscovery</span>
+                            <span>Impacket</span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a class="project-link" href="cases/kitty-kuromi/index.html">
+                            <span>Case file</span><span>→</span>
+                        </a>
+
+                        <span class="project-status">Not published as a repo</span>
+
+                    </div>
+
+                </article>
+
+
+                <!-- XAVIUS -->
+
+                <article class="media-card media-card--sec reveal" data-tags="control">
+
+                    <div class="card-media card-media--none">
+
+                        <svg viewBox="0 0 400 150" role="img" aria-label="Diagram: operator intent enters a YAML policy kernel that allows or denies, writes to a hash-chained ledger, and anchors externally; the orchestrator's own IP is hard-denied.">
+                            <style>
+                                .bx{fill:none;stroke:#23282c}
+                                .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                                .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                                .hl{fill:#8cc6e8}
+                                .no{stroke:#b3271e;stroke-width:1;fill:none}
+                            </style>
+                            <rect class="bx" x="8" y="56" width="80" height="40"/>
+                            <text class="tx" x="16" y="72">OPERATOR</text>
+                            <text class="tx" x="16" y="84">INTENT</text>
+                            <path class="ln" d="M88 76h26"/>
+                            <rect class="bx" x="114" y="34" width="96" height="84"/>
+                            <text class="tx hl" x="122" y="54">POLICY KERNEL</text>
+                            <text class="tx" x="122" y="70">CIDR</text>
+                            <text class="tx" x="122" y="82">TIME WINDOW</text>
+                            <text class="tx" x="122" y="94">RATE / HOST</text>
+                            <path class="ln" d="M210 60h30"/>
+                            <path class="no" d="M210 92h30"/>
+                            <rect class="bx" x="240" y="42" width="66" height="36"/>
+                            <text class="tx hl" x="248" y="62">ALLOWED</text>
+                            <text class="tx" x="248" y="72">EXECUTE</text>
+                            <rect class="bx" x="240" y="88" width="66" height="30"/>
+                            <text class="tx" x="248" y="106">DENIED + LOG</text>
+                            <path class="ln" d="M306 60h26"/>
+                            <rect class="bx" x="332" y="30" width="60" height="92"/>
+                            <text class="tx hl" x="340" y="52">SHA-256</text>
+                            <text class="tx" x="340" y="66">LEDGER</text>
+                            <text class="tx" x="340" y="86">EXTERNAL</text>
+                            <text class="tx" x="340" y="98">ANCHOR</text>
+                        </svg>
+
+                        <span class="card-flag card-flag--sec">Local only · unpushed</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">CASE-04 · Python + Rust/Tauri</p>
+
+                        <h3>XAvius — governed agent orchestrator</h3>
+
+                        <p>
+                            One tool engine behind one policy kernel. Natural-language operator
+                            intent resolves to a tool call that is either allowed or denied by
+                            YAML rules: destination CIDR and domain allowlist, time window,
+                            per <em>tenant:host:port</em> rate limit, tool allowlist. Both
+                            outcomes are ledger entries in a SHA-256 hash chain, periodically
+                            anchored outside the system.
+                        </p>
+
+                        <p>
+                            The control plane defends itself: the orchestrator's own address is
+                            hard-denied from every tenant, so a compromised agent cannot turn the
+                            platform on itself. OAuth 2.1 with RS256 tokens against Keycloak.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Auth</dt>
+                                <dd>OAuth 2.1<small>RS256 · Keycloak</small></dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Ledger</dt>
+                                <dd>SHA-256<small>append-only chain</small></dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Test suites</dt>
+                                <dd>16</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>GUI</dt>
+                                <dd>Tauri<small>Rust + TypeScript</small></dd>
+                            </div>
+
+                        </dl>
+
+                        <p class="card-note card-note--sec">
+                            Highest test density per line of anything I have built, and it has
+                            never been pushed. I describe it because it runs on my machine; I am
+                            not linking a repository that does not exist yet.
+                        </p>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a class="project-link" href="cases/xavius/index.html">
+                            <span>Case file</span><span>→</span>
+                        </a>
+
+                        <span class="project-status">E2E compose available</span>
+
+                    </div>
+
+                </article>
+
+
+                <!-- SSH-TRAP -->
+
+                <article class="media-card media-card--sec reveal" data-tags="detect">
+
+                    <div class="card-media card-media--none">
+
+                        <svg viewBox="0 0 400 150" role="img" aria-label="Diagram: internet SSH traffic into Cowrie honeypot, parsed to SQLite in WAL mode, enriched with threat intel, shown on a live dashboard.">
+                            <style>
+                                .bx{fill:none;stroke:#23282c}
+                                .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                                .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                                .hl{fill:#8cc6e8}
+                            </style>
+                            <rect class="bx" x="8" y="58" width="72" height="36"/>
+                            <text class="tx" x="16" y="74">INTERNET</text>
+                            <text class="tx" x="16" y="86">:22</text>
+                            <path class="ln" d="M80 76h24"/>
+                            <rect class="bx" x="104" y="44" width="84" height="64"/>
+                            <text class="tx hl" x="112" y="64">COWRIE</text>
+                            <text class="tx" x="112" y="78">BRUTE FORCE</text>
+                            <text class="tx" x="112" y="92">POST-AUTH SESSIONS</text>
+                            <path class="ln" d="M188 76h24"/>
+                            <rect class="bx" x="212" y="44" width="84" height="64"/>
+                            <text class="tx" x="220" y="64">PARSER</text>
+                            <text class="tx hl" x="220" y="78">SQLite WAL</text>
+                            <text class="tx" x="220" y="92">ENRICHMENT</text>
+                            <path class="ln" d="M296 76h24"/>
+                            <rect class="bx" x="320" y="30" width="72" height="92"/>
+                            <text class="tx hl" x="328" y="52">LIVE</text>
+                            <text class="tx hl" x="328" y="64">TERMINAL</text>
+                            <text class="tx" x="328" y="84">ATTACKER IP</text>
+                            <text class="tx" x="328" y="96">MULTI-SOURCE</text>
+                            <text class="tx" x="328" y="112">REPUTATION</text>
+                        </svg>
+
+                        <span class="card-flag card-flag--sec">MIT · tested · documented</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">CASE-05 · Python 3.10 + Docker</p>
+
+                        <h3>SSH-Trap — honeypot telemetry lab</h3>
+
+                        <p>
+                            A Cowrie honeypot behind Docker Compose, a parser that turns its logs
+                            into queryable SQLite (WAL), multi-source enrichment of attacker
+                            addresses, and a <em>rich</em> live dashboard. Sixteen modules in
+                            <em>sshtrap/</em>, five test files with fixtures, an architecture
+                            document and a SECURITY.md.
+                        </p>
+
+                        <p>
+                            Built to learn detection from the defender's side: what does brute-force
+                            traffic actually look like in the first ninety seconds, and which fields
+                            would an analyst pivot on.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Modules</dt>
+                                <dd>16</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Test files</dt>
+                                <dd>5</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Store</dt>
+                                <dd>SQLite<small>WAL mode</small></dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Licence</dt>
+                                <dd>MIT</dd>
+                            </div>
+
+                        </dl>
+
+                        <div class="technology-list">
+
+                            <span>Python</span>
+                            <span>Cowrie</span>
+                            <span>Docker Compose</span>
+                            <span>Makefile</span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a class="project-link" href="cases/ssh-trap/index.html">
+                            <span>Case file</span><span>→</span>
+                        </a>
+
+                        <span class="project-status">Local · unpushed</span>
+
+                    </div>
+
+                </article>
+
+
+                <!-- AI WEB INTELLIGENCE -->
+
+                <article class="media-card media-card--sec reveal" data-tags="measure detect">
+
+                    <div class="card-media card-media--none">
+
+                        <svg viewBox="0 0 400 150" role="img" aria-label="Diagram: contracts first, then SSRF-guarded fetch, fingerprinting and passive audit; the scan engine is marked not built.">
+                            <style>
+                                .bx{fill:none;stroke:#23282c}
+                                .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                                .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                                .hl{fill:#8cc6e8}
+                                .todo{stroke:#3a4147;stroke-dasharray:4 4;fill:none}
+                                .tt{fill:#626a6f;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                            </style>
+                            <rect class="bx" x="8" y="46" width="92" height="60"/>
+                            <text class="tx hl" x="16" y="66">CONTRACTS</text>
+                            <text class="tx" x="16" y="80">schemas/</text>
+                            <text class="tx" x="16" y="94">versioned</text>
+                            <path class="ln" d="M100 76h26"/>
+                            <rect class="bx" x="126" y="46" width="92" height="60"/>
+                            <text class="tx hl" x="134" y="66">SSRF GUARD</text>
+                            <text class="tx" x="134" y="80">with tests</text>
+                            <text class="tx" x="134" y="94">no raw fetch</text>
+                            <path class="ln" d="M218 76h26"/>
+                            <rect class="todo" x="244" y="46" width="76" height="60"/>
+                            <text class="tt" x="252" y="66">HTTP ENGINE</text>
+                            <text class="tt" x="252" y="80">NOT BUILT</text>
+                            <path class="ln" d="M320 76h22"/>
+                            <rect class="todo" x="342" y="46" width="50" height="60"/>
+                            <text class="tt" x="348" y="72">POSTURE</text>
+                            <text class="tt" x="348" y="86">AUDIT</text>
+                        </svg>
+
+                        <span class="card-flag card-flag--sec">Public repo · partial</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">CASE-03 · Python 3.12 + Node 20</p>
+
+                        <h3>AI Web Intelligence</h3>
+
+                        <p>
+                            The goal: discover sites, fingerprint their stack, collect evidence of
+                            AI-generated-website builders, and passively audit the security posture
+                            of what is found — passively meaning no intrusive scanning.
+                        </p>
+
+                        <p>
+                            What exists today is the skeleton, the versioned contracts, the SSRF
+                            protection with its tests, and a health endpoint. The HTTP engine, the
+                            fingerprinting and the dashboard are open work. I am showing this one
+                            because the security decision came before the feature: the fetch path
+                            is guarded and tested while the rest is still missing.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Source files</dt>
+                                <dd>214</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Test dirs</dt>
+                                <dd>7</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Adapters</dt>
+                                <dd>9 / 10</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>State</dt>
+                                <dd>Partial<small>engine pending</small></dd>
+                            </div>
+
+                        </dl>
+
+                        <p class="card-note card-note--sec">
+                            Honest status: scaffold, contracts and SSRF tests are real. Calling
+                            this a platform would be a lie, so it is labelled a partial build.
+                        </p>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a class="project-link" href="cases/ai-web-intelligence/index.html">
+                            <span>Case file</span><span>→</span>
+                        </a>
+
+                        <span class="project-status">Repository · not published on GitHub</span>
+
+                    </div>
+
+                </article>
+
+
+                <!-- IZKUNA -->
+
+                <article class="media-card media-card--sec reveal" data-tags="control measure">
+
+                    <div class="card-media card-media--none">
+
+                        <svg viewBox="0 0 400 150" role="img" aria-label="Diagram of the Izkuna platform: catalogue, checkout, RoE signing, client portal, warroom case service, hardened deploy.">
+                            <style>
+                                .bx{fill:none;stroke:#23282c}
+                                .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                                .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                                .hl{fill:#8cc6e8}
+                            </style>
+                            <rect class="bx" x="8" y="30" width="120" height="92"/>
+                            <text class="tx hl" x="16" y="50">PUBLIC PLATFORM</text>
+                            <text class="tx" x="16" y="68">8-SERVICE CATALOGUE</text>
+                            <text class="tx" x="16" y="82">CHECKOUT · COP/USD</text>
+                            <text class="tx" x="16" y="96">RoE E-SIGNATURE</text>
+                            <text class="tx" x="16" y="110">CLIENT PORTAL</text>
+                            <path class="ln" d="M128 76h30"/>
+                            <rect class="bx" x="158" y="44" width="104" height="64"/>
+                            <text class="tx hl" x="166" y="62">WARROOM</text>
+                            <text class="tx" x="166" y="78">CASE SERVICE</text>
+                            <text class="tx" x="166" y="92">ACCESS + AUDIT</text>
+                            <path class="ln" d="M262 76h28"/>
+                            <rect class="bx" x="290" y="22" width="102" height="108"/>
+                            <text class="tx" x="298" y="42">HARDENED EDGE</text>
+                            <text class="tx" x="298" y="58">TLS · HSTS preload</text>
+                            <text class="tx" x="298" y="72">CSP nonce</text>
+                            <text class="tx" x="298" y="86">X-Frame DENY</text>
+                            <text class="tx hl" x="298" y="106">287 TESTS · CI</text>
+                            <text class="tx" x="298" y="120">PostgreSQL pooler</text>
+                        </svg>
+
+                        <span class="card-flag card-flag--sec">Live in production</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">CASE-06 context · Python + FastAPI</p>
+
+                        <h3>Izkuna — the practice and its own audit</h3>
+
+                        <p>
+                            I run an independent web security audit practice: bilingual site,
+                            eight-service catalogue, checkout in COP and USD, written rules of
+                            engagement signed electronically before any testing starts, and a
+                            warroom case platform behind it.
+                        </p>
+
+                        <p>
+                            The part that belongs in a portfolio is that I audited my own product
+                            first: a dated security audit plus a control matrix with open findings
+                            still listed as open, including ones I have not fixed. 287 automated
+                            tests, ruff, alembic, pip-audit and npm audit in CI.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Automated tests</dt>
+                                <dd>287</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Services</dt>
+                                <dd>8</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Method</dt>
+                                <dd>WSTG<small>OWASP Top 10</small></dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Status</dt>
+                                <dd>Live</dd>
+                            </div>
+
+                        </dl>
+
+                        <div class="technology-list">
+
+                            <span>Python</span>
+                            <span>FastAPI</span>
+                            <span>SQLAlchemy</span>
+                            <span>Alembic</span>
+                            <span>PostgreSQL</span>
+                            <span>Docker</span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a class="project-link" href="cases/client-surface-audits/index.html">
+                            <span>Case file</span><span>→</span>
+                        </a>
+
+                        <a class="project-link" href="https://izkuna.site/sample-report" target="_blank" rel="noopener noreferrer">
+                            <span>Sample report</span><span>↗</span>
+                        </a>
+
+                    </div>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         MEASURED RESULT
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label">A MEASURED RUN, SHOWN RAW</p>
+
+                    <h2>The numbers, and what they do not mean.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    This is the summary block from XAMMU run <em>waf-effectiveness-2026-11-05-r7</em>,
+                    published with its signed manifest. The last row is the one that matters most
+                    in an interview.
+                </p>
+
+            </div>
+
+            <div class="table-wrap reveal">
+
+                <table class="matrix">
+
+                    <caption>Effectiveness gate — run r7, policy sha256:8fdd3a47…</caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Field</th>
+                            <th scope="col">Value</th>
+                            <th scope="col">Reading</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <th scope="row">Verdict</th>
+                            <td>PASS · exit 0 · no failed checks</td>
+                            <td>Policy decision over 6 applicable checks, not a general security assertion.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Cases measured</th>
+                            <td>600 (300 attack / 300 benign), arms: baseline + tamper</td>
+                            <td>Denominator is printed beside every rate, never hidden inside it.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Confusion matrix</th>
+                            <td>TP 300 · FN 0 · FP 0 · TN 300 · excluded 0</td>
+                            <td>Excluded exchanges are reported next to the matrix, not folded into it.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Latency</th>
+                            <td>p50 0.00 · p95 0.00 · p99 1.00 ms</td>
+                            <td>Measured on the reference fixture, so it bounds the harness, not a product.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Integrity</th>
+                            <td>manifest sha256:07e6ccab… · signer key edabfbcda5eb8f56 · signature valid · signer anchored</td>
+                            <td>A reader can re-verify the bundle without taking my word for it.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Target</th>
+                            <td>the repository's reference WAF fixture</td>
+                            <td><strong>These figures demonstrate the pipeline, not a real product's efficacy.</strong> A perfect score against a fixture is a statement about my measurement, not about any vendor.</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p class="footnote reveal" style="margin-top:1.2rem">
+                Source: <em>Xammu/publications/waf-effectiveness-2026-11-05-r7/</em> — report.md,
+                gate.json, annex-en.md, results.sarif, each covered by the signed manifest.
+                Authorisation reference for the run: AUTH-EFFECTIVENESS-LOCAL-002.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         METHOD + LIMITS
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">How I work inside a scope</p>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>Authorisation before packets</h3>
+
+                    <p>
+                        Nothing leaves the machine without a written scope: target list, method,
+                        window, and the stop condition. In my tools that is a file the code reads
+                        and refuses to run without — not a paragraph in a README.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>Evidence over adjectives</h3>
+
+                    <p>
+                        Every finding carries a reproducible command, the exact request, the raw
+                        response and a digest. If a reviewer cannot re-run it, it does not go in
+                        the report.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>Stop on real data</h3>
+
+                    <p>
+                        If a path reaches production records, credentials or personal data, I stop,
+                        record where I stopped and report the boundary instead of crossing it for a
+                        prettier number.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>Limits published with the result</h3>
+
+                    <p>
+                        Each report ends with what the method cannot see: single egress channel,
+                        one-pass per target, no exploitation, no timing side channels. A finding
+                        list without its limits is a liability.
+                    </p>
+
+                </article>
+
+            </div>
+
+            <div class="callout callout--warn reveal" style="margin-top:1.6rem">
+
+                <h3>What I am not claiming here</h3>
+
+                <p>
+                    No CVEs, no published bug-bounty IDs, no certifications. eJPT is still in
+                    preparation and OSCP is in progress — I would rather say "not yet" than put a
+                    badge on the page. Client engagements are described with names redacted, and
+                    the raw scoping work for live programs stays off this site entirely.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         TOOLBELT
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">Toolbelt — used, not written</p>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>Recon &amp; surface</h4>
+                    <p>subfinder · httpx · dnsx · naabu · nuclei · curl · WhatWeb. Used for public-surface mapping inside written scope.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Web assessment</h4>
+                    <p>Burp Suite (basic) · OWASP WSTG checklists · browser automation with Playwright · header, TLS, cookie and CORS review.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Lab &amp; infrastructure</h4>
+                    <p>Docker and Docker Compose · Caddy reverse proxy · Kali containers · SSH and firewall experiments in a closed lab.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Engineering</h4>
+                    <p>Go · Python (FastAPI, Pydantic) · TypeScript · pytest · ruff · GitHub Actions · Alembic migrations.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label">NEXT STEP</p>
+
+            <h2>Want a live walkthrough?</h2>
+
+            <p>
+                The fastest way to check any of this is a screen share: I will run a tool against a
+                fixture in front of you, show the refusal path when the scope file is missing, and
+                open the ledger. No slides.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Email me</a>
+
+                <a href="writing.html" class="button button-secondary">Read the method notes</a>
+
+                <a href="games.html" class="button button-secondary">Go to the games track</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="games.html">Games</a>
+            <a href="security.html">Security</a>
+            <a href="writing.html">Writing</a>
+            <a href="about.html">About</a>
+            <a href="security-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="js/main.js"></script>
+
+</body>
+</html>

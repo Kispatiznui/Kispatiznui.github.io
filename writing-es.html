@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Artículos — post-mortems de diseño y notas de método de seguridad | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Notas de Luis Felipe Martínez sobre diseño de juegos e ingeniería de seguridad: relojes de turno y economías de contención, evidencia que un revisor puede volver a ejecutar, autorización aplicada en el código, leerle una grilla a un lector de pantalla, y llevar un juego de navegador a un instalador de Windows.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Artículos — post-mortems de diseño y notas de método de seguridad">
+    <meta property="og:description" content="Lo que me enseñaron los builds, escrito con los números.">
+
+    <link rel="alternate" hreflang="es" href="writing-es.html">
+    <link rel="alternate" hreflang="en" href="writing.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="index-es.html"    class="nav-link">Inicio</a>
+            <a href="games-es.html"    class="nav-link">Juegos</a>
+            <a href="security-es.html" class="nav-link nav-link--sec">Seguridad</a>
+            <a href="writing-es.html"  class="nav-link active" aria-current="page">Artículos</a>
+            <a href="about-es.html"    class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="writing.html" lang="en">EN</a>
+                <a href="writing-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero">
+
+        <div class="container">
+
+            <p class="eyebrow">ARTÍCULOS</p>
+
+            <h1>
+                Notas de
+                <br>
+                <span>los builds.</span>
+            </h1>
+
+            <p class="page-intro">
+                Cinco piezas, divididas en partes iguales entre los dos tracks. Cada una arranca de
+                una decisión que sí tomé en el código y termina con lo que costó. Nada de teoría que
+                no haya tenido que defender frente a un teclado.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--game">3 de diseño de juegos</span>
+                <span class="chip chip--sec">2 de método de seguridad</span>
+                <span class="chip chip--muted">8–11 min cada una</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Diseño de juegos</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Post-mortem</span>
+                            <span class="chip chip--muted">KISPAT: DEAD SPACE</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/containment-loop-es.html">
+                                Diseñar un reloj de turnos que castiga quedarse quieto
+                            </a>
+                        </h3>
+
+                        <p>
+                            El pozo colapsa una fila cada dos turnos y cada movimiento cuesta un
+                            oxígeno. Ese solo par de restricciones decidió la economía, el orden del
+                            tutorial y tres mecánicas que terminé cortando. Escrito con los números
+                            de la auditoría de diseño.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>Economía de turnos</span>
+                            <span>Ritmo de dificultad</span>
+                            <span>Revelación progresiva</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>9 min</dd>
+
+                        <dt>Archivado</dt>
+                        <dd>noviembre 2026</dd>
+
+                        <dt>Proyecto</dt>
+                        <dd><a class="project-link" href="games-es.html#dead-space">DEAD SPACE v1.3.2</a></dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Accesibilidad</span>
+                            <span class="chip chip--muted">Diseño de sistemas</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/screen-reader-grid-es.html">
+                                Leerle una grilla de 10 columnas a un lector de pantalla
+                            </a>
+                        </h3>
+
+                        <p>
+                            Un puzzle espacial es el peor caso para jugar sin ver. La respuesta útil
+                            más barata resultó ser una especificación: si el estado no se puede leer
+                            en voz alta en un orden sensato, el modelo de estado no está terminado.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>subsistema a11y</span>
+                            <span>Modelo de estado</span>
+                            <span>Orden de anuncio</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>8 min</dd>
+
+                        <dt>Archivado</dt>
+                        <dd>noviembre 2026</dd>
+
+                        <dt>Proyecto</dt>
+                        <dd><a class="project-link" href="games-es.html#dead-space">DEAD SPACE v1.3.2</a></dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Ingeniería</span>
+                            <span class="chip chip--muted">Distribución</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/ship-the-installer-es.html">
+                                Publicar un juego de navegador como instalador de Windows
+                            </a>
+                        </h3>
+
+                        <p>
+                            Electron, NSIS, un instalador escrito en Go, siete idiomas y un manifiesto
+                            de hashes — más por qué publico tanto el build web como el nativo, y qué
+                            esconde cada uno de ellos.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>Electron 39</span>
+                            <span>electron-builder</span>
+                            <span>itch.io</span>
+                            <span>i18n</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>10 min</dd>
+
+                        <dt>Archivado</dt>
+                        <dd>noviembre 2026</dd>
+
+                        <dt>Proyecto</dt>
+                        <dd><a class="project-link" href="games-es.html#swarm-below">THE SWARM BELOW 1.0</a></dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+
+            <p class="rule rule--sec reveal" style="margin-top:3rem">Método de seguridad</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Método</span>
+                            <span class="chip chip--muted">XAMMU</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/evidence-you-can-re-run-es.html">
+                                Evidencia que otro puede volver a ejecutar
+                            </a>
+                        </h3>
+
+                        <p>
+                            Un hallazgo que no se puede reproducir es una opinión. Cómo un manifiesto
+                            firmado, una cadena append-only y los denominadores impresos convierten un
+                            escaneo en algo que un desconocido puede verificar — y por qué un puntaje
+                            perfecto contra tu propio fixture prueba menos de lo que parece.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>Ed25519</span>
+                            <span>cadena SHA-256</span>
+                            <span>SARIF</span>
+                            <span>Matrices de confusión</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>11 min</dd>
+
+                        <dt>Archivado</dt>
+                        <dd>noviembre 2026</dd>
+
+                        <dt>Proyecto</dt>
+                        <dd><a class="project-link" href="cases/xammu/index-es.html">CASE-01 XAMMU</a></dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Plano de control</span>
+                            <span class="chip chip--muted">XAvius</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/authorisation-as-code-es.html">
+                                Autorización como código, no como promesa
+                            </a>
+                        </h3>
+
+                        <p>
+                            Las reglas de enfrentamiento escritas en prosa se ignoran cuando aprieta
+                            la fecha de entrega. Notas sobre hacerlas cumplir dentro de la ruta de la
+                            herramienta: allowlists de CIDR y de dominios, ventanas de tiempo,
+                            límites de tasa por objetivo, y un registro que anota cada rechazo con el
+                            mismo ruido que cada éxito.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.9rem">
+
+                            <span>OAuth 2.1 · RS256</span>
+                            <span>Núcleo de políticas</span>
+                            <span>Guardia de egreso</span>
+                            <span>Registro de auditoría</span>
+
+                        </div>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>10 min</dd>
+
+                        <dt>Archivado</dt>
+                        <dd>noviembre 2026</dd>
+
+                        <dt>Proyecto</dt>
+                        <dd><a class="project-link" href="cases/xavius/index-es.html">CASE-04 XAvius</a></dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         FORTHCOMING
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label">AÚN SIN ESCRIBIR</p>
+
+                    <h2>En la fila, honestamente.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Estas son las piezas que le debo al trabajo. Prefiero listarlas a dejarlas caer
+                    en silencio.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">PRÓXIMO</span>
+
+                    <h3>Lo que atraparon 923 pruebas unitarias y lo que se les escapó</h3>
+
+                    <p>
+                        Un censo de los bugs que sobrevivieron a la suite en DEAD SPACE, y las dos
+                        clases de defecto que un modelo de turnos determinista no puede ver.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">PRÓXIMO</span>
+
+                    <h3>Localizar siete idiomas sin un traductor en el equipo</h3>
+
+                    <p>
+                        El registro, el canon guard y los fallos de longitud de cadena — incluido el
+                        layout que se rompió primero y por qué fue el portugués.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">PRÓXIMO</span>
+
+                    <h3>Leerle la mente a un WAF, una petición inerte a la vez</h3>
+
+                    <p>
+                        El ciclo de hipótesis y atribución que hay dentro de XAMMU, escrito contra un
+                        objetivo real y autorizado cuando termine la revisión externa.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label">COMENTARIOS BIENVENIDOS</p>
+
+            <h2>Dime dónde flaquea el razonamiento.</h2>
+
+            <p>
+                Estas notas existen para que se discuta con ellas. Si una conclusión no se sigue de la
+                evidencia que cité, quiero escucharlo — así es como la siguiente versión mejora.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">Escríbeme</a>
+
+                <a href="games-es.html" class="button button-secondary">Track de juegos</a>
+
+                <a href="security-es.html" class="button button-secondary">Track de seguridad</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="games-es.html">Juegos</a>
+            <a href="security-es.html">Seguridad</a>
+            <a href="writing-es.html">Artículos</a>
+            <a href="about-es.html">Acerca de</a>
+            <a href="writing.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="js/main.js"></script>
+
+</body>
+</html>

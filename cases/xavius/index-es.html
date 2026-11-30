@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>XAvius — orquestación de agentes gobernada por políticas, expediente | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Expediente de XAvius: un orquestador que envuelve a dryhack-mcp como su único motor de herramientas detrás de un núcleo de políticas en YAML, OAuth 2.1 con RS256 contra Keycloak, aislamiento físico de red por tenant con un guard de egress en iptables, y un registro append-only con SHA-256 anclado afuera, a un object storage con Object Lock.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="XAvius — el modelo propone, el núcleo autoriza, la red impone, el registro prueba">
+    <meta property="og:description" content="Un plano de control local, nunca publicado, donde las negativas también son entradas del registro, y la propia dirección del orquestador está denegada por regla dura en todos los tenants.">
+
+    <link rel="alternate" hreflang="es" href="./index-es.html">
+    <link rel="alternate" hreflang="en" href="./index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../../index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="../../index-es.html"    class="nav-link">Inicio</a>
+            <a href="../../games-es.html"    class="nav-link">Juegos</a>
+            <a href="../../security-es.html" class="nav-link nav-link--sec active" aria-current="page">Seguridad</a>
+            <a href="../../writing-es.html"  class="nav-link">Artículos</a>
+            <a href="../../about-es.html"    class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="./index.html" lang="en">EN</a>
+                <a href="./index-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">CASE-04 · PYTHON + RUST/TAURI · SISTEMAS SEGUROS POR DISEÑO</p>
+
+            <h1>
+                XAvius —
+                <br>
+                <span>un agente que tiene que pedir permiso, en código.</span>
+            </h1>
+
+            <p class="page-intro">
+                Un solo motor de herramientas detrás de un solo núcleo de políticas. La intención del
+                operador resuelve a una llamada que las reglas YAML declaradas permiten o deniegan: CIDR
+                de destino y allowlist de dominios, ventana de tiempo, límite de tasa por
+                <em>tenant:host:port</em>, allowlist de herramientas. Los dos resultados son entradas de un
+                registro con cadena SHA-256, anclado periódicamente fuera del sistema. El plano de control
+                se defiende a sí mismo: el guard de egress de cada tenant deniega por regla dura la propia
+                dirección del orquestador. Esto nunca se subió, así que se describe y no se linkea.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">Python · FastAPI · Typer CLI</span>
+                <span class="chip chip--sec">Rust/Tauri v2 GUI</span>
+                <span class="chip chip--sec">OAuth 2.1 · RS256 · Keycloak</span>
+                <span class="chip chip--sec">Registro anclado a S3 Object Lock</span>
+                <span class="chip chip--muted">Solo local · nunca publicado</span>
+                <span class="chip chip--warn">Advertencia de uso autorizado en el README</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <p class="rule rule--sec reveal">Contenido</p>
+
+            <nav class="toc reveal" aria-label="Secciones del caso">
+
+                <a href="#problem">01 — El problema al que responde</a>
+                <a href="#is-and-is-not">02 — Qué es, y qué no es</a>
+                <a href="#architecture">03 — Arquitectura y layout del repositorio</a>
+                <a href="#facts">04 — Hechos medidos</a>
+                <a href="#method">05 — Método y cómo reproducirlo</a>
+                <a href="#limits">06 — Límites y riesgo residual</a>
+                <a href="#interview">07 — Preguntas de entrevista que esto invita</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="problem">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LA PREGUNTA</p>
+
+                    <h2>Un LLM eligiendo herramientas de seguridad es un pedido de ejecución remota de código, con pasos extra.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    La premisa de XAvius en una línea: el modelo propone, el núcleo autoriza, la red
+                    impone, y el registro prueba. Cuatro componentes separados, porque que uno solo de
+                    ellos esté de acuerdo no alcanza.
+                </p>
+
+            </div>
+
+            <div class="prose reveal">
+
+                <p>
+                    El modo de fallo interesante de una plataforma de seguridad agéntica no es una
+                    respuesta equivocada. Es una llamada de herramienta con buena pinta contra la
+                    dirección equivocada: el tenant que no estaba en el scope, el host de producción que
+                    comparte nombre con un host de laboratorio, la plataforma hablándose a sí misma, la
+                    corrida que nadie puede reconstruir después porque el log era un archivo de texto.
+                </p>
+
+                <p>
+                    Las instrucciones a nivel de prompt no arreglan eso. Una declaración de scope dentro
+                    del agente es un deseo. Así que la enforcement acá se baja hasta donde no le pueden
+                    discutir: un núcleo de políticas en YAML que tiene que decir que sí, y una cadena de
+                    iptables dentro del propio network namespace del tenant que dice que sí otra vez y de
+                    forma independiente. Si el motor de políticas tiene un bug, el guard igual no tiene
+                    ruta. Si el bug lo tiene el guard, el núcleo de políticas igual registra qué decidió
+                    y por qué.
+                </p>
+
+                <p>
+                    El último requisito es el que la mayoría del tooling saltea: el registro tiene que
+                    sobrevivirle al operador. Corridas, denegaciones, cambios de política y checkpoints
+                    todos caen en un registro SQLite append-only con una cadena de hash global, y la
+                    cadena se ancla a un object storage bajo Object Lock. Una denegación es una entrada
+                    tan interesante como una ejecución — es la entrada que te dice que alguien lo
+                    intentó.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band--sec band" id="is-and-is-not">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ALCANCE DE LA HERRAMIENTA</p>
+
+                    <h2>Un plano de control. No un escáner, y no una licencia.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    El README abre con una advertencia explícita de uso autorizado, y la frase justo
+                    después de ella es la que quiero que me citen de vuelta: XAvius por sí solo no es un
+                    escáner legalmente habilitado y no reemplaza un contrato de pentest.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>Qué es: un motor, un núcleo</h3>
+
+                    <p>
+                        <em>dryhack-mcp</em> se envuelve como la única superficie de herramientas. No hay
+                        un segundo camino hacia una shell, así que hay exactamente un lugar donde una
+                        llamada puede ser admitida, y exactamente un lugar donde una admisión se puede
+                        probar. El núcleo es YAML declarativo por tenant, con hot reload, y su contenido
+                        actual es la fuente con la que se construye el guard.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>Qué es: aislamiento que se puede medir</h3>
+
+                    <p>
+                        Cada tenant recibe su propio par de contenedores — una instancia más su guard de
+                        egress — sobre una red Docker exclusiva y su propio volumen de trabajo. Un comando
+                        emitido para el tenant A no puede llegar a la dirección del tenant B porque no
+                        existe ninguna ruta entre las redes, y el guard de B tampoco lo permitiría. Dos
+                        razones independientes es el diseño, no una.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>Qué NO es esto</h3>
+
+                    <p>
+                        No un escáner de vulnerabilidades, no un framework de exploits, y no un producto de
+                        compliance. Por sí solo no autoriza nada: el scope vive en el contrato, y el archivo
+                        de políticas es una traducción de ese contrato que un revisor puede ver en un diff.
+                        Tampoco hay deploy en ninguna parte — sin instancia hosteada, sin repositorio
+                        publicado, y el identity provider y el object store del compose file son servicios
+                        de desarrollo con credenciales de desarrollo.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>De qué se protege a sí mismo</h3>
+
+                    <p>
+                        La propia dirección del orquestador está denegada por regla dura dentro del guard
+                        de cada tenant, así que un CIDR amplio en una política no puede exponer por
+                        accidente el plano de control a una instancia comprometida. Los endpoints de
+                        metadata de nube, IPv6, y el puerto de control desde el uid sin privilegios se
+                        deniegan por el mismo camino. El socket de Docker lo monta un único componente,
+                        el broker; el orquestador se une a las redes de los tenants para hablar con las
+                        instancias, pero nunca sostiene el socket.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="architecture">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ARQUITECTURA</p>
+
+                    <h2>Cuatro puntos de decisión, y solo uno de ellos es el modelo.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Token, tenant, política, red. Cada etapa puede negarse por su cuenta, y una negativa
+                    en cualquiera de ellas igual produce una entrada en el registro.
+                </p>
+
+            </div>
+
+            <div class="card-media card-media--none reveal">
+
+                <svg viewBox="0 0 400 150" role="img" aria-label="Diagrama: el operador, desde la CLI o la GUI de Tauri, presenta un JWT bearer al orquestador, que consulta Keycloak y el núcleo de políticas; las llamadas permitidas pasan por un broker de docker hacia una instancia por tenant cuyo guard de egress impone el CIDR; todo se escribe en un registro con cadena de hash anclado a un object storage.">
+                    <style>
+                        .bx{fill:none;stroke:#23282c}
+                        .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                        .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                        .hl{fill:#8cc6e8}
+                        .no{stroke:#b3271e;stroke-width:1;fill:none}
+                    </style>
+                    <rect class="bx" x="6" y="52" width="66" height="46"/>
+                    <text class="tx" x="13" y="70">GUI / CLI</text>
+                    <text class="tx hl" x="13" y="82">bearer JWT</text>
+                    <text class="tx" x="13" y="94">RS256</text>
+                    <path class="ln" d="M72 75h18"/>
+                    <rect class="bx" x="90" y="26" width="96" height="98"/>
+                    <text class="tx hl" x="98" y="44">ORCHESTRATOR</text>
+                    <text class="tx" x="98" y="60">auth + scopes</text>
+                    <text class="tx" x="98" y="72">tenant resolve</text>
+                    <text class="tx" x="98" y="84">policy kernel</text>
+                    <text class="tx" x="98" y="96">rate limit</text>
+                    <text class="tx" x="98" y="112">no docker socket</text>
+                    <path class="ln" d="M138 124v16h84v-14"/>
+                    <path class="ln" d="M186 60h24"/>
+                    <path class="no" d="M186 96h24"/>
+                    <rect class="bx" x="210" y="42" width="60" height="34"/>
+                    <text class="tx hl" x="217" y="58">ALLOWED</text>
+                    <text class="tx" x="217" y="70">→ broker</text>
+                    <rect class="bx" x="210" y="86" width="60" height="30"/>
+                    <text class="tx" x="217" y="104">DENIED + LOG</text>
+                    <path class="ln" d="M270 59h20"/>
+                    <rect class="bx" x="290" y="30" width="104" height="52"/>
+                    <text class="tx hl" x="298" y="48">tenant instance</text>
+                    <text class="tx" x="298" y="62">cap_drop ALL · uid 1000</text>
+                    <text class="tx" x="298" y="74">read-only rootfs</text>
+                    <path class="ln" d="M342 82v14"/>
+                    <rect class="bx" x="290" y="96" width="104" height="34"/>
+                    <text class="tx hl" x="298" y="112">egress guard</text>
+                    <text class="tx" x="298" y="124">same netns · iptables</text>
+                    <path class="no" d="M342 96v-6"/>
+                    <text class="tx" x="298" y="140">self-IP hard-denied</text>
+                    <path class="ln" d="M186 140h104"/>
+                </svg>
+
+                <span class="card-flag card-flag--sec">Registro SHA-256 · anclado a un storage con Object Lock</span>
+
+            </div>
+
+            <p class="rule rule--sec reveal" style="margin-top:2.4rem">Layout del repositorio</p>
+
+            <pre class="file-tree reveal">
+Xavius/
+├── <b>orchestrator/</b>
+│   ├── xavius_orchestrator/
+│   │   ├── main.py            FastAPI app; /health is minimal, /health/details needs a token
+│   │   ├── auth.py            OAuth 2.1 resource server, RS256 against the IdP's JWKS
+│   │   ├── <b>policy_engine.py</b>  CIDR + domain allowlist · time window · rate limit · tool list
+│   │   ├── <b>audit.py</b>          append-only SQLite, global SHA-256 chain, UPDATE/DELETE blocked
+│   │   ├── <b>anchor.py</b>         S3 checkpoints: start, stop, every 100 entries or 1 hour
+│   │   ├── broker_client.py   the only caller of the broker API
+│   │   ├── instances.py       per-tenant pair lifecycle, labels, orphan cleanup
+│   │   ├── egress.py          guard policy application · tenants.py · hosts.py
+│   │   ├── mcp_client.py      MCP session to the tenant's engine
+│   │   └── models.py · config.py
+│   ├── policies/            &lt;tenant&gt;/default.yaml — the kernel, diffable
+│   ├── tenants.yaml         tenant registry and its network + volume prefixes
+│   ├── tests/               8 modules · 71 collected cases
+│   ├── Dockerfile · pyproject.toml
+├── <b>egress-guard/</b>            app.py · healthcheck.py · Dockerfile   <i># the real barrier</i>
+├── <b>dryhack/</b>                 Dockerfile for the MCP tool engine
+├── <b>cli/xavius.py</b>            Typer: scan · policy show|reload · audit tail|verify · health
+├── <b>gui/</b>                     Tauri v2 (Rust) + Vite + strict TypeScript
+│   ├── src/                 api.ts · main.ts
+│   └── src-tauri/           capabilities/default.json · Cargo.toml
+├── deploy/keycloak/         development realm with roles, scopes and users
+├── docker-compose.yml       orchestrator + broker + Keycloak + object store
+├── <b>docker-compose.e2e.yml</b>    overlay: two tenants, two CIDRs, two targets
+├── scripts/                 init.sh|.ps1 · e2e.py · make_icon.py · verify-supply-chain.ps1
+├── docs/                    POLICIES.md · DEPLOYMENT.md · AUDIT-2026-11-08.md
+├── data/ · backups/         ledger and work volumes (never in version control)
+└── ruff.toml · README.md
+</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Un archivo de políticas real, completo</h3>
+
+                <p>
+                    Este es el núcleo de un tenant, en su forma textual, tal cual. Todo lo que la
+                    plataforma va a permitir está en estas líneas; lo que no esté expresado acá se niega,
+                    y la negativa queda registrada.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1rem">
+<span class="cmt"># orchestrator/policies/&lt;tenant&gt;/default.yaml</span>
+<span class="key">version</span>: 1
+<span class="key">name</span>: &lt;tenant&gt;
+<span class="key">allowlist</span>:
+  <span class="key">cidrs</span>:
+    - <span class="val">10.0.0.0/24</span>
+  <span class="key">domains</span>: []
+<span class="key">time_window</span>:
+  <span class="key">enabled</span>: <span class="val">false</span>
+  <span class="key">start</span>: <span class="val">00:00</span>
+  <span class="key">end</span>: <span class="val">23:59</span>
+  <span class="key">timezone</span>: <span class="val">UTC</span>
+  <span class="key">days</span>: [mon, tue, wed, thu, fri, sat, sun]
+<span class="key">rate_limit</span>:
+  <span class="key">enabled</span>: <span class="val">true</span>
+  <span class="key">max_calls</span>: <span class="val">30</span>
+  <span class="key">window_seconds</span>: <span class="val">60</span>
+<span class="key">tools</span>:
+  <span class="key">allowed</span>: [shell, curl, python, browser]
+  <span class="key">max_timeout_seconds</span>: <span class="val">300</span></pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Por qué el guard, si ya existe el núcleo</h3>
+
+                <p>
+                    Porque el núcleo es un proceso de Python que lo pueden engañar, reiniciar con otro
+                    archivo, o convencer un bug de leer la allowlist demasiado generoso. El guard corre en
+                    el mismo network namespace que el motor que manda los paquetes, arranca con deny por
+                    defecto, y recibe una sola cadena de iptables atómica construida desde la allowlist del
+                    tenant. No necesita confiar en el orquestador para seguir imponiendo.
+                </p>
+
+                <h3>Por qué el registro está encadenado y anclado</h3>
+
+                <p>
+                    Los triggers frenan <em>UPDATE</em> y <em>DELETE</em> adentro de SQLite, y una cadena
+                    SHA-256 global frena las ediciones silenciosas y los huecos. Pero una base de datos en
+                    un solo host sigue estando a un truncate de ser un problema, así que los checkpoints
+                    van a un object storage con Object Lock en modo compliance. La verificación recorre
+                    toda la secuencia de checkpoints, encadena cada uno con el anterior a través de
+                    <em>prev_anchor</em>, y trata un delete marker que esconde cualquier checkpoint como
+                    manipulación y no como ausencia.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         MEASURED FACTS
+    ================================================== -->
+
+    <section class="band--raise band" id="facts">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">HECHOS MEDIDOS</p>
+
+                    <h2>Audité el stack corriendo y el veredicto que escribí fue "rechazado".</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Todo lo de abajo está copiado de <em>docs/AUDIT-2026-11-08.md</em>, un reporte de 33
+                    KB que escribí contra el stack vivo el 2026-11-08 entre las 16:00 y las 22:45 UTC, más
+                    la pasada de remediación que corrió hasta las 00:15 del día siguiente. No me fié de mi
+                    README al escribirlo: cada afirmación documentada tiene una fila que dice si se sostuvo.
+                    La auditoría evitó a propósito <em>docker compose down -v</em> porque ese comando borra
+                    el registro, que es la evidencia bajo prueba.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Hallazgos</dt>
+                    <dd>12<small>3 altos · 5 medios · 4 bajos</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Afirmaciones verificadas</dt>
+                    <dd>24<small>18 se sostuvieron · 5 parciales · 1 falsa</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>E2E tras los arreglos</dt>
+                    <dd>23/23<small>Fase F, stack vivo, registro preservado</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Tests unitarios</dt>
+                    <dd>71/71<small>8 módulos · orchestrator</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Chequeos estáticos</dt>
+                    <dd>3<small>ruff · tsc --noEmit · compose config</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Veredicto</dt>
+                    <dd>Rechazado<small>para producción con seguridad estándar</small></dd>
+                </div>
+
+            </dl>
+
+            <div class="table-wrap reveal" style="margin-top:2rem">
+
+                <table class="matrix">
+
+                    <caption>XAvius 2.0.0 · dryhack 2.3.2 · egress-guard 2.0.0 · Docker Desktop en Windows 10.0.19045, Docker 29.8.2, WSL2 kernel 6.18.54.1</caption>
+
+                    <thead>
+
+                        <tr>
+                            <th scope="col">Qué chequeé</th>
+                            <th scope="col">Qué medí</th>
+                            <th scope="col">Cómo lo verificás</th>
+                        </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                        <tr>
+                            <th scope="row">Frontera de privilegio <span class="sev sev--high">Alto en la auditoría</span></th>
+                            <td>
+                                El orquestador montaba <em>/var/run/docker.sock</em> y corría con
+                                <em>group_add: ["0"]</em>. El modo read-only protege el archivo, no la
+                                API: cualquier ejecución de código ahí puede levantar un contenedor
+                                privilegiado con el rootfs del host. Se arregló interponiendo un broker
+                                dueño del socket que expone solo ensure / destroy / status / cleanup /
+                                shutdown, con un token compartido y sin puerto publicado.
+                            </td>
+                            <td><em>docker inspect</em> a los dos contenedores: lista de mounts y group_add.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Cadena de suministro <span class="sev sev--high">Alto, sigue abierto</span></th>
+                            <td>
+                                Sin firma de imagen, sin SBOM, sin atestación de procedencia, sin scan,
+                                sin verificación antes de crear una instancia. Las imágenes base se traen
+                                por tag flotante, las dependencias se declaran como rangos sin lockfile ni
+                                hashes. Hoy hay un pinning opcional por digest en el broker y un script de
+                                verificación — pero cosign, syft y trivy no están instalados en mi host,
+                                así que nada fue firmado nunca de verdad.
+                            </td>
+                            <td>Corré el script; se frena en la primera herramienta que falta. Ese fallo es el estado honesto.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Anclado del registro <span class="sev sev--high">Alto, parcialmente arreglado</span></th>
+                            <td>
+                                Al orquestador le pasaron credenciales root de object-storage y la
+                                verificación confiaba solo en el checkpoint más nuevo. En una copia: truncar
+                                165 entradas a 150 (por encima del último ancla en 116) devolvía igual
+                                <em>valid=true</em>; un delete sin version id creaba un marker que escondía
+                                un ancla real. Tras el arreglo, los checkpoints se encadenan por
+                                <em>prev_anchor</em>, se recorre toda la secuencia, se listen las versiones
+                                de objeto y un delete marker falla cerrado — 11 checkpoints vivos
+                                verificados. Sigue sin haber una firma que el orquestador no pueda
+                                producir él mismo.
+                            </td>
+                            <td>Volvé a correr el test de truncado sobre una copia de backup; listá las versiones de objeto bajo el prefijo del ancla.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Aislamiento de tenants <span class="sev sev--ok">Se sostuvo</span></th>
+                            <td>
+                                Dos tenants, dos redes bridge (<em>10.0.0.0/24</em>, <em>10.0.1.0/24</em>),
+                                un par dryhack + guard cada uno, un volumen de trabajo cada uno. No se
+                                encontró ningún camino tenant-a-tenant en ninguna prueba; las conexiones
+                                cross-tenant fueron rechazadas. Los targets de prueba no publican puertos.
+                            </td>
+                            <td>El overlay declara dos targets en dos subnets; un curl desde adentro de cada instancia zanja la discusión.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Enforcement de egress <span class="sev sev--ok">Se sostuvo</span></th>
+                            <td>
+                                Una cadena intercambiada de forma atómica por cada carga de política:
+                                RETURN para uid 0 al puerto del guard, REJECT para el resto en ese puerto,
+                                loopback y establecidas, el resolver de Docker en <em>127.0.0.11:53</em>, después
+                                REJECT duro para las direcciones de metadata de nube y el IP propio del
+                                orquestador, luego los CIDRs del tenant, LOG con rate limit y un REJECT
+                                terminal. Todo el egress IPv6 se dropea, porque v1 no tiene targets IPv6.
+                            </td>
+                            <td><em>iptables -S</em> dentro del namespace del guard, más los tests negativos de la corrida E2E.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Autenticación <span class="sev sev--med">Se sostuvo, un hueco</span></th>
+                            <td>
+                                En vivo: <em>alg=none</em> → 401, clave auto-firmada → 401, expirada por
+                                62 s → 401, audience ausente → 401, tenant claim ausente → 401, admin sin
+                                scope → 403 con el <em>WWW-Authenticate</em> correcto. Un <em>iss</em>
+                                equivocado no se pudo producir contra el realm de desarrollo, así que ese
+                                caso descansa en un test unitario y en leer el código, y no en un rechazo
+                                en vivo.
+                            </td>
+                            <td>Forjá los cuatro negativos fáciles con cualquier herramienta de JWT; leé <em>tests/test_auth.py</em> para el quinto.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Superficie pública <span class="sev sev--low">Arreglado</span></th>
+                            <td>
+                                Antes: <em>/docs</em>, <em>/redoc</em> y <em>/openapi.json</em> respondían
+                                sin autenticar y <em>/health</em> filtraba ids de tenant y el último error de
+                                egress. Después: docs deshabilitados por defecto (404), <em>/health</em>
+                                mínimo, el detalle movido detrás de un token y filtrado al tenant del
+                                llamador.
+                            </td>
+                            <td>Dos llamadas curl sin token, antes y después del cambio.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Límite de tasa <span class="sev sev--low">Arreglado</span></th>
+                            <td>
+                                El README decía por <em>(tenant, target)</em>; el código indexaba en
+                                <em>tenant|host</em> e ignoraba el puerto, así que la tercera llamada a un
+                                servicio distinto del mismo host recibía 429. La clave ahora es host:port y
+                                la documentación se reescribió para que coincida. El contador vive en
+                                memoria del proceso: se resetea en cada reload y no se comparte entre réplicas.
+                            </td>
+                            <td>Poné max_calls en 2 y tocá dos puertos de un mismo host; el build viejo rechazaba, el nuevo no.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Límites de recursos <span class="sev sev--med">Arreglado</span></th>
+                            <td>
+                                Al momento de la auditoría cada contenedor reportaba <em>Memory=0</em>,
+                                <em>NanoCpus=0</em>, <em>CpuQuota=0</em>: un tenant podía matar de hambre a
+                                los otros. Ahora: dryhack 2 GB / 2 CPU / 512 pids, guard 256 MB / 0.5 CPU /
+                                128 pids, orchestrator 1 GB / 2 CPU / 256 pids, broker 512 MB / 1 CPU / 128
+                                pids, todos sobrescribibles por entorno.
+                            </td>
+                            <td>El renderer del compose y <em>docker inspect</em> imprimen los números los dos.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Tamaño de la cosa</th>
+                            <td>
+                                5,256 líneas de Python en el árbol del orquestador (15 módulos más 8 de test),
+                                401 en el guard, 319 en la CLI, 1,104 en la GUI (Rust más TypeScript estricto),
+                                614 en scripts. Ocho servicios en el compose file base, dos de ellos son
+                                infraestructura de desarrollo.
+                            </td>
+                            <td>Cuéntalo tú mismo; los números están a un <em>find</em> y un <em>wc</em> de distancia.</td>
+                        </tr>
+
+                        <tr>
+                            <th scope="row">Distribución <span class="sev sev--info">Nada que linkear</span></th>
+                            <td>
+                                No hay repositorio git, ni remoto, ni CI, ni release, ni archivo de licencia
+                                para este proyecto. El árbol existe en una máquina. Cada número de esta página
+                                lo medí localmente y solo lo puedo demostrar en un screen share.
+                            </td>
+                            <td>Pedime que lo corra; esa es la única verificación disponible hoy.</td>
+                        </tr>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>La única afirmación que era simplemente falsa</h3>
+
+                <p>
+                    Mi doc de deploy decía que el registro se ancla al arrancar, cada N entradas o cada
+                    hora. El anclado al arrancar no existía: <em>maybe_anchor()</em> adoptaba el conteo del
+                    ancla más nueva y solo escribía tras 100 entradas adicionales o una hora. Después de un
+                    reinicio el registro vivo tenía 163 entradas, el ancla más nueva 116, y a los treinta y
+                    cinco segundos no se había escrito nada ni registrado nada. Esa es la diferencia entre
+                    un diseño que yo creía y un diseño que yo probé. El arreglo ancla sin condiciones al
+                    arrancar cada vez que el registro va adelante de las anclas, ancla otra vez al apagar,
+                    y falla cerrado si el registro va detrás del último ancla o la cadena no verifica.
+                    Verificado en vivo sobre el stack reconstruido: 170 entradas, checkpoint escrito antes
+                    de cualquier tráfico.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         METHOD
+    ================================================== -->
+
+    <section class="band" id="method">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">MÉTODO</p>
+
+                    <h2>Levantalo, y después intentá hacer las cuatro cosas que debería rechazar.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Los comandos de abajo están copiados del README y de los scripts mismos, así que son
+                    los puntos de entrada reales, no una reconstrucción. Cuando muestro algo que corrí a
+                    mano y no a través de la suite, lo digo en la línea de arriba.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.6rem">
+<span class="cmt"># verified entry points — Linux/macOS branch of the README (Windows uses scripts\init.ps1)</span>
+./scripts/init.sh                          <span class="cmt"># generates missing secrets into .env, backs the old one up</span>
+docker compose --profile build build       <span class="cmt"># builds xavius/dryhack:2.3.2 and xavius/egress-guard:2.0.0</span>
+docker compose up -d                       <span class="cmt"># orchestrator + broker + Keycloak 26.0 + Silo, all on loopback</span>
+
+python3 -m venv .venv &amp;&amp; . .venv/bin/activate
+pip install -e ./cli                       <span class="cmt"># the Typer CLI: health, scan, policy, audit</span>
+
+<span class="cmt"># a development token comes from the sample realm; users are acme-admin, acme-user,</span>
+<span class="cmt"># globex-user, globex-viewer, and platform-admin for global verify + anchor</span>
+export XAVIUS_TOKEN="&lt;access token from the Keycloak token endpoint&gt;"
+
+xavius health                              <span class="cmt"># public, minimal: status, enforcement, instances_active</span>
+xavius policy show                         <span class="cmt"># the tenant's own kernel, as YAML</span>
+xavius audit tail --limit 10               <span class="cmt"># last entries, denials included, tenant-filtered</span>
+xavius audit verify                        <span class="cmt"># walks the chain; tenant-scoped unless platform-admin</span>
+xavius audit anchor                        <span class="cmt"># writes a checkpoint to the locked bucket (platform role)</span></pre>
+
+            <div class="prose reveal" style="margin-top:1.6rem">
+
+                <h3>El set negativo, que es la demostración real</h3>
+
+                <p>
+                    Un plano de control solo interesa como lista de negativas. Esta es la forma de lo que
+                    el script end-to-end afirma, con el overlay de pruebas que crea dos tenants en dos
+                    subnets con un target cada uno. Los primeros cuatro corren dentro de una instancia de
+                    tenant; el quinto es una decisión del núcleo que nunca llega a la red.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># the automated suite — 23 assertions, exits non-zero on the first failure</span>
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d
+python scripts/e2e.py
+
+<span class="cmt"># what it proves, in the order it proves it:</span>
+<span class="key">cross-tenant</span>  <span class="val">acme token -&gt; 10.0.1.0/24</span>        403 reason=outside_allowlist   <span class="cmt"># kernel</span>
+<span class="key">cross-tenant</span>  <span class="val">shell inside dryhack-acme -&gt; globex target</span>   connection refused <span class="cmt"># iptables, not policy</span>
+<span class="key">guard shape</span>   <span class="val">iptables -S in the guard namespace</span>   "-d 10.0.0.0/24 -j RETURN" present, "10.0.1.0/24" absent
+<span class="key">control plane</span> <span class="val">tenant -&gt; orchestrator IP, cloud metadata</span>  rejected; IPv6 output policy DROP
+<span class="key">rbac</span>          <span class="val">acme admin -&gt; /audit/anchor/verify</span>    403 — global checks need platform-admin
+<span class="key">surface</span>       <span class="val">GET /docs, /openapi.json without token</span> 404 — /health/details 401
+
+<span class="cmt"># illustrative, run by hand during the audit, not part of the suite:</span>
+<span class="cmt"># truncate a COPY of the ledger (never the live file) and ask whether the chain notices</span>
+sqlite3 /tmp/audit-copy.db "DELETE FROM audit WHERE id &gt; 150"
+xavius audit verify          <span class="cmt"># before the fix: valid=true. after: the sequence walk refuses it</span></pre>
+
+            <div class="prose reveal" style="margin-top:1.6rem">
+
+                <h3>Chequeos locales, sin stack</h3>
+
+                <p>
+                    Los tests propios del orquestador no necesitan Docker: el núcleo de políticas, el
+                    registro, el cliente de anclado y la capa de auth están cubiertos contra bases de
+                    datos temporales y un stub local de object-store. Estos son los que corrí antes de la
+                    pasada de verificación en vivo, y son los que esperaría que corriera un entrevistador.
+                </p>
+
+            </div>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># verified against this tree: 71 collected cases, all passing on 2026-11-08</span>
+cd orchestrator
+python -m pytest -q                 <span class="cmt"># 8 modules: anchor, audit, auth, broker, instances, models, policy_engine, tenants</span>
+ruff check .                        <span class="cmt"># line-length 100, py312, rules E F W I B UP SIM RUF</span>
+
+<span class="cmt"># GUI: strict TypeScript, no emit</span>
+cd gui &amp;&amp; npx tsc --noEmit        <span class="cmt"># strict TypeScript; the build script runs the same check</span>
+
+<span class="cmt"># compose sanity, and the supply-chain script that currently fails on a missing tool</span>
+docker compose config -q
+powershell ./scripts/verify-supply-chain.ps1 -Generate   <span class="cmt"># wants cosign, syft and trivy; none are installed</span></pre>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         LIMITS
+    ================================================== -->
+
+    <section class="band--sec band" id="limits">
+
+        <div class="container container--narrow">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LÍMITES Y RIESGO RESIDUAL</p>
+
+                    <h2>Todo lo que hay dentro de la cerca sigue siendo un motor de ejecución arbitraria de código.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Mi veredicto de auditoría para un deploy de producción con seguridad estándar es
+                    <em>rechazado</em>, y ese veredicto sigue siendo el honesto. Lo de abajo es lo que diría
+                    en voz alta en los últimos cinco minutos de una entrevista sobre este sistema.
+                </p>
+
+            </div>
+
+            <div class="callout callout--warn reveal">
+
+                <h3>El número que me tentaría usar mal</h3>
+
+                <p>
+                    "23/23 PASS" es una tasa de aprobación contra los chequeos que se me ocurrió escribir.
+                    No es una cifra de cobertura, y desde luego no es un puntaje de seguridad. La suite
+                    nunca intentó escapar del contenedor, nunca hizo fuzzing de la API, nunca probó un
+                    servidor MCP malicioso al otro lado de esa sesión, y nunca preguntó qué hace el agente
+                    con un host que la allowlist incluye legítimamente. Adentro de
+                    <em>10.0.0.0/24</em> el contenedor del tenant tiene <em>shell</em>, <em>curl</em>,
+                    <em>python</em> y un browser por diseño, y nada en este sistema lee el comando antes
+                    de que corra.
+                </p>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Huecos de enforcement que conozco</h3>
+
+                <p>
+                    <em>El núcleo decide destinos, no intenciones.</em> Una política que permite un subnet
+                    es una licencia para hacerle cualquier cosa a cada host de ese rango. Una ventana de
+                    tiempo frena que se acepten ejecuciones; no cambia el guard, así que un proceso largo
+                    arrancado a las 23:59 sigue hablando a la 00:01. La ventana es higiene de scheduling, no
+                    un control de red, y lo documenté así solo después de probarlo.
+                </p>
+
+                <p>
+                    <em>Las allowlists de dominios resuelven una sola vez.</em> El guard convierte hostnames
+                    en direcciones IPv4 cuando construye la cadena y fija esas direcciones. Un registro que
+                    cambia después deriva: la cadena conserva la respuesta vieja, así que enforcement y
+                    política no coinciden hasta que alguien recarga. Las políticas solo-CIDR no tienen este
+                    problema, y por eso las políticas de ejemplo son solo-CIDR.
+                </p>
+
+                <p>
+                    <em>DNS es un canal abierto por diseño.</em> La cadena devuelve tráfico al resolver de
+                    Docker para que el tooling funcione. Eso es una ruta de exfiltración y una ruta de canal
+                    encubierto, aceptada y escrita en vez de mitigada. En un deploy más estricto el resolver
+                    se fijaría a uno controlado, o las políticas serían solo-CIDR sin resolución ninguna.
+                </p>
+
+                <p>
+                    <em>Sin TLS, sobre una suposición de loopback.</em> La API escucha en
+                    <em>127.0.0.1:8000</em> por HTTP plano y la GUI sostiene bearer tokens en memoria. En una
+                    laptop de un solo usuario ese es un trade razonable; en un host compartido o en una red
+                    visible desde contenedores, cualquiera que llegue a ese puerto tiene las credenciales de
+                    quien tiene el token. Esto no lo resuelve la capa de OAuth.
+                </p>
+
+                <p>
+                    <em>La cadena no tiene clave.</em> Los triggers bloquean <em>UPDATE</em> y
+                    <em>DELETE</em> a nivel de SQLite, y la cadena SHA-256 expone ediciones y huecos, pero un
+                    atacante que puede escribir la base también puede recalcularla. El ancla externa es el
+                    único testigo independiente, y hoy el ancla no está firmada mientras el compose de
+                    desarrollo le pasa al orquestador credenciales que pueden escribir el bucket. Arreglar
+                    eso necesita una clave de firma que el orquestador nunca sostiene — un testigo externo o
+                    un KMS — que es exactamente lo que no construí.
+                </p>
+
+                <h3>Ingeniería que no terminé</h3>
+
+                <p>
+                    La cadena de suministro es el otro hallazgo alto abierto, y lo está porque falta el
+                    tooling más que el plan: sin lockfile con hashes, sin digests fijados de la imagen
+                    base, sin firma, sin SBOM, sin compuerta de escaneo, sin verificar nada antes de crear
+                    una instancia. El script existe y se niega a correr. Hay un detalle de segundo orden que
+                    muestra lo delgado que es esto: sus argumentos por defecto aún apuntan a
+                    <em>xavius/dryhack:2.0.0</em> mientras el compose fija <em>2.3.2</em>, así que una corrida
+                    con los valores por defecto verificaría el artefacto equivocado.
+                </p>
+
+                <p>
+                    El estado es de un solo nodo. Un archivo SQLite en un volumen, contadores de tasa
+                    in-process que se reinician al recargar, sin HA, sin replicación, sin rotación de
+                    claves. Dos stacks que compartían un Docker host chocaban por una etiqueta compartida;
+                    hoy la etiqueta lleva un stack id y la limpieza filtra por ella, algo que arreglé en el
+                    código y probé, pero que nunca demostré con dos stacks vivos lado a lado.
+                </p>
+
+                <p>
+                    La infraestructura de desarrollo no está endurecida ni finge estarlo: Keycloak y Silo
+                    corren sin <em>cap_drop</em>, con rootfs escribible, y uno de ellos como root. El realm
+                    trae usuarios de ejemplo con contraseñas de desarrollo documentadas. Bien en mi
+                    máquina, no tan bien en cualquier otra.
+                </p>
+
+                <p>
+                    Higiene del repositorio, ya que no puedo linkear el repositorio: no existe ningún
+                    directorio <em>.git</em>, así que nada de esto ha sido nunca commiteado, y no hay archivo
+                    de licencia, así que no puedo reclamar ninguna. Las reglas de ignore cubren
+                    <em>.env</em> literal, mientras que <em>init.sh</em> escribe respaldos
+                    <em>.env.bak-…</em> con marca de tiempo que el patrón no empareja — hay cuatro tirados en
+                    el árbol. Si esto llegara a ser un repositorio, el primer commit tendría que venir después
+                    de ampliar ese patrón, porque esos archivos guardan secretos de desarrollo. No los abrí
+                    aquí, y nunca se subieron a ningún lado.
+                </p>
+
+                <h3>Qué significa esto para las afirmaciones de esta página</h3>
+
+                <p>
+                    Cada cifra de arriba salió de una corrida en una sola máquina: Windows 10.0.19045, Docker
+                    Desktop 29.8.2, kernel 6.18.54.1 de WSL2, cgroup v2. El enforcement de red depende del
+                    compartimiento de namespaces en ese stack exacto, así que la generalización honesta es
+                    "esto funciona en el sustrato que probé, con el tooling que tengo". Ninguna parte de
+                    XAvius ha sido revisada por otro ingeniero, probada por otra máquina, ni corrida contra un
+                    alcance real de un engagement. Nunca se usó sobre un objetivo de cliente.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         INTERVIEW
+    ================================================== -->
+
+    <section class="band" id="interview">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ENTREVISTA</p>
+
+                    <h2>Las preguntas que esto invita, y lo que realmente contesto.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Escribí la auditoría antes de escribir esta página, así que la mayoría de estas
+                    respuestas son cosas que ya tuve que admitirme por escrito.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q1</span>
+
+                    <h3>"Una política en YAML y, al lado, iptables. ¿Por qué los dos?"</h3>
+
+                    <p>
+                        Porque fallan distinto. El núcleo es el componente que autoriza: conoce el
+                        tenant, la ventana de tiempo, el contador de tasa y la lista de herramientas,
+                        y escribe una entrada en el registro tanto si permite como si niega. El
+                        guardián es el que impone: el mismo network namespace del proceso que manda
+                        los paquetes, deny por defecto, una cadena que se intercambia de forma
+                        atómica. Si engañan al núcleo, si lo reinician con otro archivo o si un bug
+                        lo salta, la cadena sigue negando. Si lo roto es el guardián, el núcleo sigue
+                        negando con su propia lectura de la política. La redundancia es el diseño, y
+                        mis E2E afirman las dos capas por separado: un chequeo para el 403 del núcleo
+                        y otro para la conexión rechazada que nunca lo alcanza.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q2</span>
+
+                    <h3>"Si tuviera acceso de escritura al orquestador, ¿cómo rompería tu registro de auditoría?"</h3>
+
+                    <p>
+                        Hoy: en silencio, escribiendo una historia consistente. La cadena no tiene
+                        clave, así que cualquiera que pueda reescribir filas puede recalcular los
+                        hashes, y el ancla — el único testigo externo — es un objeto JSON sin firmar
+                        escrito con credenciales que el propio orquestador tiene. Lo que sí quedó
+                        arreglado desde la auditoría es más angosto: ahora recorro toda la secuencia
+                        de checkpoints, encadeno cada checkpoint con el anterior, listo las versiones
+                        de los objetos y fallo cerrado ante un delete marker, así que los dos trucos
+                        que demostré de verdad (truncar por encima del último ancla, esconder un
+                        ancla con un delete sin versión) ya no pasan. Lo que cerraría esto bien es
+                        una clave de testigo que el orquestador no pueda leer, o un segundo sistema que
+                        re-ancle por su cuenta. Eso no lo he construido, y no afirmaría que el registro es
+                        a prueba de manipulación — solo deja evidencia frente a ataques concretos.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q3</span>
+
+                    <h3>"¿Por qué inventar un broker en vez de usar un proxy de sockets que ya existe?"</h3>
+
+                    <p>
+                        Porque el proxy tendría que saber igual cuál tenant puede crear qué. La
+                        superficie del broker son cinco operaciones, autentica con un token, valida el
+                        tenant y fija la imagen, los límites y el nombrado, así que el orquestador no
+                        puede pedir nada fuera de ese vocabulario. El costo honesto: es otro
+                        componente sosteniendo el mismo poder que quité, con un token estático
+                        compartido, y es mío en lugar de upstream. Un proxy de sockets de librería más
+                        etiquetas por tenant sería auditable por otras personas, y eso pesa más que
+                        escribirlo yo. Si esto fuera un producto evaluaría ese cambio.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q4</span>
+
+                    <h3>"Encontraste tres hallazgos altos en tu propio sistema. ¿Lo habrías publicado?"</h3>
+
+                    <p>
+                        No, y esa es la respuesta que quiero que quede. El titular de la auditoría es
+                        que el aislamiento multi-tenant, el enforcement de políticas y el control de red
+                        aguantaron en toda prueba empírica; el borde de privilegios de la plataforma, la
+                        cadena de suministro y la confianza del anclaje no. Dos de esos fueron puntos
+                        ciegos de diseño, no bugs: monté el socket de Docker porque solo el orquestador
+                        necesitaba crear instancias, y le di credenciales raíz del object store porque
+                        era el único que escribía. Los dos eran "cómodos" hasta que algo dentro del
+                        borde fuera malicioso. Los arreglos salieron chicos con el encuadre correcto, y
+                        por eso quiero el hallazgo escrito, no parcheado en silencio.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q5</span>
+
+                    <h3>"¿OAuth 2.1 sobre un puerto HTTP de localhost es un control real?"</h3>
+
+                    <p>
+                        Es un borde de autorización real: el scoping por tenant, la separación de roles,
+                        la división con platform-admin para los chequeos globales y las pruebas
+                        negativas de confusión de algoritmo, expiración, audience y tenant claim
+                        ausente se comportan. Es un canal de autenticación débil, porque el secreto del
+                        bearer cruza un socket en claro sobre un host que no controlo. En una máquina
+                        de desarrollo de un solo usuario el riesgo es otro proceso en loopback; en una
+                        compartida es peor. Lo pondría detrás de TLS o de un socket Unix con
+                        credenciales de par antes de que alguien que no sea yo lo corra, y no he hecho
+                        ninguna de las dos cosas. Decir "OAuth 2.1" sin esa salvedad sería sobrevenderlo.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         SOURCES
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">FUENTES PRIMARIAS</p>
+
+                    <h2>De dónde salen las afirmaciones de esta página.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Archivos locales en un solo working tree. No hay un repositorio público que linkear,
+                    así que la lista está acá para que me pidas abrir cualquiera de ellos en pantalla.
+                </p>
+
+            </div>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>Autoauditoría</h4>
+                    <p>docs/AUDIT-2026-11-08.md — 12 hallazgos, 24 afirmaciones documentadas con su veredicto cada una, estado de la remediación y el log de verificación de la Fase F.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Contrato de políticas</h4>
+                    <p>docs/POLICIES.md — la semántica del núcleo, y los dos lugares donde mi README y mi código decían cosas distintas.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Afirmaciones de despliegue</h4>
+                    <p>docs/DEPLOYMENT.md — afirmaciones con número de línea que la tabla de la auditoría confirma, marca como parcial o llama falsa.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Código de enforcement</h4>
+                    <p>egress-guard/app.py — 401 líneas: construcción de la cadena e intercambio atómico, denegaciones por regla dura, drop de IPv6, endpoint de apply protegido por token.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Registro y ancla</h4>
+                    <p>orchestrator/xavius_orchestrator/audit.py y anchor.py — triggers, cadena global, secuencia de checkpoints, chequeo de delete marker.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Los 23 chequeos</h4>
+                    <p>scripts/e2e.py — suite de extremo a extremo contra el overlay de dos tenants; las corridas de truncamiento van sobre una copia de respaldo de SQLite, nunca sobre el archivo vivo.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Tests unitarios</h4>
+                    <p>orchestrator/tests/ — 8 módulos, 71 casos recolectados: anchor, audit, auth, broker, instances, models, policy engine, tenants.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Lo que no está</h4>
+                    <p>Sin .git, sin CI, sin archivo de licencia, sin lockfile, sin imagen firmada. Si alguna página dice lo contrario, esta línea es la corrección.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--sec">SIGUIENTE PASO</p>
+
+            <h2>Pídeme que niegue algo delante de ti.</h2>
+
+            <p>
+                La demo que importa acá es corta: cargo la política de un tenant, corro un comando contra
+                un host de la subred del otro tenant, muestro el 403 con su motivo, muestro la conexión
+                rechazada desde adentro del contenedor y leo las dos entradas del registro. Después borro
+                una fila de una copia de ese registro y muestro la verificación fallando. Quince minutos,
+                una laptop, ninguna cuenta de nube — y te muestro el archivo de la auditoría con los tres
+                hallazgos altos, porque ese documento es la parte de la que sí estoy orgulloso.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item" href="../../security-es.html">
+                    <span class="social-label"><b>Todos los expedientes</b><span>security-es.html — seis casos, una página</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../about-es.html">
+                    <span class="social-label"><b>Contacto y trayectoria</b><span>about-es.html</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../index-es.html">
+                    <span class="social-label"><b>Inicio</b><span>La pista de juegos y lo demás</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Escríbeme</a>
+
+                <a href="../../security-es.html" class="button button-secondary">Volver a los casos de seguridad</a>
+
+                <a href="./index.html" class="button button-secondary" lang="en">Versión en inglés</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="../../games-es.html">Juegos</a>
+            <a href="../../security-es.html">Seguridad</a>
+            <a href="../../writing-es.html">Artículos</a>
+            <a href="../../about-es.html">Acerca de</a>
+            <a href="../../security.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../../js/main.js"></script>
+
+</body>
+</html>

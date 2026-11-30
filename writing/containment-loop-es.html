@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Diseñar un reloj de turnos que castiga quedarse quieto | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Por qué KISPAT: DEAD SPACE le cobra cada turno al jugador: la fila de colapso cada dos turnos, el drenaje de oxígeno que hace letal esperar, y lo que un reloj activo le cuesta a un juego de puzzles en legibilidad. Números de la auditoría de diseño y de la evaluación de jugabilidad.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Diseñar un reloj de turnos que castiga quedarse quieto">
+    <meta property="og:description" content="Un puzzle sobre paciencia tiene que convertir no hacer nada en una jugada perdedora. Cómo lo hacen los relojes de turno y de oxígeno de DEAD SPACE, y cuánto les cuesta en legibilidad.">
+    <meta property="og:image" content="https://kispatiznui.github.io/assets/img/deadspace/03-board-tutorial.jpg">
+    <meta property="og:url" content="https://kispatiznui.github.io/writing/containment-loop.html">
+
+    <meta property="article:published_time" content="2026-11-30">
+
+    <link rel="alternate" hreflang="es" href="./containment-loop-es.html">
+    <link rel="alternate" hreflang="en" href="./containment-loop.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="../index-es.html"   class="nav-link">Inicio</a>
+            <a href="../games-es.html"    class="nav-link">Juegos</a>
+            <a href="../security-es.html" class="nav-link nav-link--sec">Seguridad</a>
+            <a href="../writing-es.html"  class="nav-link nav-link--sec active" aria-current="page">Artículos</a>
+            <a href="../about-es.html"    class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="containment-loop.html" lang="en">EN</a>
+                <a href="containment-loop-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--game">
+
+        <div class="container">
+
+            <p class="eyebrow">ARTÍCULOS · DISEÑO DE JUEGOS</p>
+
+            <h1>
+                Diseñar un reloj de turnos
+                <br>
+                <span>que castiga quedarse quieto.</span>
+            </h1>
+
+            <p class="page-intro">
+                DEAD SPACE es un puzzle de contención por turnos sobre la paciencia. Los juegos de
+                paciencia tienen un problema estructural: la jugada correcta suele ser esperar, y si
+                esperar es gratis el juego deja de ser un puzzle y pasa a ser un solver. Esta es la
+                nota sobre cómo hice que no hacer nada le costara al jugador, qué hacen los tres
+                relojes en la práctica, y qué le quitó al juego en legibilidad la corrección.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--game">KISPAT: DEAD SPACE v1.3.2</span>
+                <span class="chip chip--game">Economía de turnos</span>
+                <span class="chip chip--muted">9 min de lectura</span>
+                <span class="chip chip--muted">30 de noviembre de 2026</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <nav class="toc reveal" aria-label="Índice de contenidos">
+
+                <a href="#problem">1 · La estrategia degenerada</a>
+                <a href="#clocks">2 · Tres relojes, tres trabajos distintos</a>
+                <a href="#cost">3 · Lo que cuesta realmente un movimiento</a>
+                <a href="#readability">4 · La factura de la legibilidad</a>
+                <a href="#disclosure">5 · Cuatro capas, apagadas por defecto</a>
+                <a href="#measurement">6 · Medir en lugar de opinar</a>
+                <a href="#open">7 · Lo que sigue abierto</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="problem">1 · La estrategia degenerada</h2>
+
+                <p class="lead">
+                    El tablero es de 10 columnas por 20 filas. La infección ocupa casillas. El jugador
+                    tiene un solo trabajo: llevar la infección a un estado en el que deje de ser
+                    fuente. Eso es un problema de contención, y los problemas de contención tienen una
+                    forma óptima evidente — rodear la cosa, y después mirar lo que hiciste.
+                </p>
+
+                <p>
+                    La primera versión del juego dejaba hacer exactamente eso, y era aburrida. Un puzzle
+                    puro por turnos sin reloj premia al jugador que lee todo el estado antes de
+                    comprometerse, y leer todo el estado es gratis. La dificultad del juego colapsaba en
+                    una sola pregunta — ¿puedes encontrar la secuencia? — y una vez encontrada, la
+                    ejecución ya no tenía tensión. Había escrito un solver con una capa cosmética encima.
+                </p>
+
+                <p>
+                    El arreglo no es "añade un temporizador que corra en segundos reales", que destruiría
+                    la premisa por turnos. El arreglo es que el paso del tiempo <em>del juego</em> cueste algo,
+                    y que el reloj avance por su cuenta aunque el jugador no haga nada. En
+                    concreto, en la prueba del descenso el pozo pierde una fila cada dos turnos, y el
+                    jugador que está en la fila que está a punto de desaparecer es cadáver:
+                </p>
+
+                <div class="code">
+<span class="cmt">/* tutorial.descent.down — in-game text, Spanish original */</span>
+"Muévete una casilla por turno. Baja con S o con la flecha abajo:
+ <span class="val">el pozo colapsa una fila cada 2 turnos</span>."
+
+<span class="cmt">/* tutorial.descent.down.hint */</span>
+"<span class="val">Cada movimiento consume 1 de O₂ y un turno</span>.
+ <span class="val">No te quedes en la fila que va a colapsar</span>."
+                </div>
+
+                <p>
+                    Esas dos frases son todo el argumento de diseño. La primera le da la regla al
+                    jugador. La segunda le dice que la regla tiene una posición en la que no debe
+                    estar. Un jugador que se detiene a pensar es un jugador que sigue de pie en algún
+                    lado, y "algún lado" ahora es una variable.
+                </p>
+
+                <p>
+                    La condición de muerte es `player.y &lt;= nextCollapseRow - 1`
+                    (<span class="mono">src/core/mechanics/DescentMechanic.js:341-348</span>). La fila
+                    de colapso se convierte en muro. Entonces el pozo no solo se acorta — se acorta
+                    <em>hacia</em> ti, y el espacio que estabas usando para pensar el problema es el
+                    espacio que están borrando.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="clocks">2 · Tres relojes, tres trabajos distintos</h2>
+
+                <p>
+                    Hay tres relojes de deterioro independientes en el juego y deliberadamente no son
+                    el mismo reloj, porque cada uno castiga una clase distinta de pasividad.
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>Los tres relojes y lo que castiga cada uno</caption>
+
+                        <thead>
+                            <tr>
+                                <th>Reloj</th>
+                                <th>Tasa</th>
+                                <th>Qué castiga</th>
+                                <th>Fuente</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td>Oxígeno</td>
+                                <td>0.8 por segundo pasivo, duplicado por debajo de 30</td>
+                                <td>No actuar en absoluto: unos 106 segundos de tiempo real hasta la asfixia</td>
+                                <td><span class="mono">src/survival/oxygen.js:3,13,34-48</span></td>
+                            </tr>
+                            <tr>
+                                <td>Fila de colapso</td>
+                                <td>Una fila cada dos turnos</td>
+                                <td>Quedarse quieto en un sitio que ya deberías haber dejado</td>
+                                <td><span class="mono">DescentMechanic.js:210-232</span></td>
+                            </tr>
+                            <tr>
+                                <td>Propagación de la infección</td>
+                                <td>Intervalo global 5 000 ms, multiplicador de fase 1.6 / 1 / 0.75</td>
+                                <td>Empezar una contención que no vas a terminar</td>
+                                <td><span class="mono">src/infection/infection.js:3</span>, <span class="mono">sessionConfig.js:34-38</span></td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    El tercero es el que me sorprendió. La propagación corre en segundos reales, y
+                    solo las casillas <span class="mono">WALL</span> son infectables —
+                    <span class="mono">EMPTY</span> no lo es
+                    (<span class="mono">src/core/cellTypes.js:68,53</span>). Así que el temporizador global
+                    no hace crecer la infección en espacio abierto en absoluto. Se come los muros que el
+                    jugador acaba de colocar. Lo que significa que un anillo de contención que no se cierra
+                    dentro del intervalo de propagación se reabre solo.
+                </p>
+
+                <p>
+                    Eso convierte rodear en una carrera. Lo medí en lugar de adivinar: en una partida
+                    real por el menú de campaña, mi primer intento de cerrar un anillo falló porque los
+                    dos muros colocados en el turno uno ya estaban <span class="mono">INFECTED</span> cuando leí
+                    el tablero. El segundo intento cerró los cuatro muros en 2.1 segundos de tiempo real
+                    y la regla se comportó como predecía la prueba unitaria. La corrección que la propia
+                    auditoría hace a mi afirmación anterior vale citarla: "esperar cuesta algo" es cierto
+                    (0.8 O₂ por segundo, duplicado bajo 30), y "esperar produce un movimiento" también es
+                    falso — puedes morir con un turno jugado.
+                </p>
+
+                <blockquote>
+                    Rodear es una carrera contra un reloj de cinco segundos, no una decisión meditada.
+                    Eso es un verbo distinto para el jugador, y no lo elegí a propósito — lo encontré
+                    midiendo.
+                </blockquote>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="cost">3 · Lo que cuesta realmente un movimiento</h2>
+
+                <p>
+                    Cada una de las tres pruebas tiene su propia economía de acciones, y los números son
+                    lo bastante pequeños para escribirlos completos:
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>Economía por prueba, cupo y turnos par (<span class="mono">src/session/sessionConfig.js:19-23</span>)</caption>
+
+                        <thead>
+                            <tr>
+                                <th>Prueba</th>
+                                <th>Acción</th>
+                                <th>Costo de O₂</th>
+                                <th>Retorno de O₂</th>
+                                <th>Cupo</th>
+                                <th>Par</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <td>SPREAD</td>
+                                <td>2 muros por turno</td>
+                                <td>1 por muro</td>
+                                <td>+3 por contención</td>
+                                <td>8</td>
+                                <td>24</td>
+                            </tr>
+                            <tr>
+                                <td>DESCENT</td>
+                                <td>una casilla por turno</td>
+                                <td>1 por movimiento</td>
+                                <td>+4 por sello</td>
+                                <td>5</td>
+                                <td>26</td>
+                            </tr>
+                            <tr>
+                                <td>SHIFT</td>
+                                <td>deslizar una fila</td>
+                                <td>1 por deslizamiento</td>
+                                <td>+8 por fila drenada</td>
+                                <td>2</td>
+                                <td>30</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    Volvé a leer la fila de SPREAD y vas a ver el fallo de mi propio diseño. Dos muros
+                    cuestan 2 de oxígeno; una contención devuelve 3. Contener paga más de lo que cuesta
+                    encerrar, así que en SPREAD el oxígeno es excedente, no presión. El recurso que da
+                    nombre al juego casi nunca muerde. Lo tengo escrito como hallazgo (R3 en la
+                    evaluación de jugabilidad) con un costo medio asociado, y no lo he arreglado, porque
+                    cambiarlo mueve el balance del tutorial, del modo práctica y de cada sesión ya
+                    ajustada a él.
+                </p>
+
+                <p>
+                    SHIFT tiene el agujero contrario, y es peor. Drenar una columna devuelve +8 de oxígeno
+                    por fila sin tope, y el drenaje rellena arriba con filas totalmente vacías, que
+                    satisfacen el umbral de tres huecos otra vez de inmediato. Así que el recurso que se
+                    supone que te limita se renueva solo. La auditoría lo llama P2: "el oxígeno en SHIFT deja
+                    de ser un reloj".
+                </p>
+
+                <p>
+                    También hay un presupuesto de turnos en pantalla — <span class="mono">TURNOS 4 / 30</span> —
+                    y quiero ser honesto con él, porque es el eslabón más débil de todo el argumento del
+                    reloj. <span class="mono">parTurns</span> viaja a la pantalla final como métrica y a
+                    ningún otro sitio
+                    (<span class="mono">src/core/game.js:2472</span>). Sin límite, sin puntaje, sin
+                    condición de objetivo. Promete una duración que nada mide ni defiende.
+                    Mostrar un número que no tiene consecuencia es una deuda de diseño que publiqué a
+                    propósito y que todavía no he decidido cómo pagar: o el par se vuelve una restricción
+                    blanda con una consecuencia visible, o deja de imprimirse.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="card-grid card-grid--two reveal">
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media">
+
+                        <img
+                            src="../assets/img/deadspace/03-board-tutorial.jpg"
+                            alt="DEAD SPACE en la prueba SHIFT en el turno 4 de 30: oxígeno 88%, dos infecciones activas, objetivo 0 de 2, y el panel del tutorial de contención que dice ALINEA TRES HUECOS."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">SHIFT · turno 4 / 30</span>
+                        <span class="media-credit">Build propio</span>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">EL HUD BAJO PRESIÓN</p>
+
+                        <p>
+                            Todo lo que el reloj decide tiene que llegar a esta pantalla. Columna izquierda:
+                            OXÍGENO 88%, ESTABILIDAD 100%, INFECCIÓN 2 activas / 0 contenidas,
+                            OBJETIVO 0 / 2, TURNOS 4 / 30, PRESENCIA 5%. Columna derecha, el estado propio
+                            de la mecánica: FILA 12, FILAS CONGELADAS 2, FILA NUEVA EN 2, ENTRANTE
+                            COLUMNA 6 · INFECTADA, DRENAJE / SPACE.
+                        </p>
+
+                        <p class="card-note card-note--sec">
+                            El panel del tutorial está abierto en el paso 3 de 3: "Coloca el hueco de 3 o más
+                            filas seguidas en la misma columna: se drenan y contienen la infección." Al
+                            jugador le están explicando la regla del drenaje mientras la fila infectante que
+                            entra ya está avisada con dos turnos de anticipación.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+
+                <figure class="media-card media-card--game">
+
+                    <div class="card-media card-media--none" role="img" aria-label="Diagrama: un pozo de diez columnas con un frente de colapso que avanza una fila cada dos turnos. El marcador del jugador está una fila por encima del frente; dos filas más arriba, tres huecos alineados en una columna drenan.">
+
+                        <svg viewBox="0 0 400 150" role="presentation" focusable="false" style="width:88%; height:auto;">
+                            <g fill="none" stroke="currentColor" stroke-opacity=".22">
+                                <rect x="20" y="12" width="120" height="126"></rect>
+                                <path d="M32 12v126M44 12v126M56 12v126M68 12v126M80 12v126M92 12v126M104 12v126M116 12v126M128 12v126"></path>
+                                <path d="M20 33h120M20 54h120M20 75h120M20 96h120M20 117h120"></path>
+                            </g>
+                            <rect x="20" y="117" width="120" height="21" fill="currentColor" fill-opacity=".16"></rect>
+                            <text x="150" y="131" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".7">COLLAPSE ROW</text>
+                            <text x="150" y="118" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".45">1 row / 2 turns</text>
+                            <rect x="56" y="96" width="12" height="21" fill="currentColor" fill-opacity=".55"></rect>
+                            <text x="150" y="96" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".55">PLAYER — one row of margin</text>
+                            <rect x="92" y="33" width="12" height="21" fill="none" stroke="currentColor" stroke-opacity=".6"></rect>
+                            <rect x="92" y="54" width="12" height="21" fill="none" stroke="currentColor" stroke-opacity=".6"></rect>
+                            <rect x="92" y="75" width="12" height="21" fill="none" stroke="currentColor" stroke-opacity=".6"></rect>
+                            <text x="150" y="52" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".7">3 HOLES ALIGNED</text>
+                            <text x="150" y="66" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".45">= column drains</text>
+                            <text x="150" y="80" font-family="JetBrains Mono, monospace" font-size="9" fill="currentColor" fill-opacity=".45">+8 O2 per row</text>
+                            <path d="M140 44h6" stroke="currentColor" stroke-opacity=".4"></path>
+                        </svg>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">LAS DOS PRESIONES A LA VEZ</p>
+
+                        <p>
+                            El jugador está entre un frente que borra el tablero desde abajo y una columna
+                            que solo paga si tres huecos se alinean. Cada turno gastado corrigiendo la
+                            alineación es un turno que el frente avanza. Ese es el juego entero en un
+                            diagrama, y por eso "no hacer nada" no puede ser gratis.
+                        </p>
+
+                        <p class="footnote">
+                            Dibujado a mano a partir de las reglas de <span class="mono">ShiftMechanic.js</span>
+                            y <span class="mono">DescentMechanic.js</span>, no una captura de pantalla.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="readability">4 · La factura de la legibilidad</h2>
+
+                <p>
+                    Un reloj activo compra tensión y te cobra en comprensión, y prefiero decir la
+                    factura antes que fingir que es pequeña.
+                </p>
+
+                <p>
+                    El primer cargo es que el jugador tiene que sostener más estado a la vez. En SHIFT la
+                    fila que entra se avisa con dos turnos de antelación y puede llegar infectada — el HUD
+                    imprime <span class="mono">ENTRANTE COLUMNA 6 · INFECTADA</span> y
+                    <span class="mono">FILA NUEVA EN 2</span>. Es la decisión correcta, pero significa que
+                    el tablero ya no es una foto fija: parte del puzzle está en el futuro. La auditoría de
+                    mecánicas le dio a SHIFT 7/10 en claridad y 6/10 en retroalimentación, lo peor de las
+                    tres pruebas, y su veredicto es IMPROVE y no KEEP.
+                </p>
+
+                <p>
+                    El segundo cargo es que las reglas de muerte son más difíciles de deducir de lo que
+                    parecen. La condición de muerte por colapso es una sola desigualdad, y en palabras de
+                    la propia auditoría es "difícil de deducir sin haberla visto". Elegí mantener la regla
+                    y marcar la fila — una banda roja en el render 3D más una etiqueta explícita
+                    <span class="mono">FILA DE COLAPSO</span> — en lugar de suavizar la presión. El riesgo
+                    de la alternativa está dicho en el mismo documento: reducir la presión vertical
+                    convierte DESCENT en SPREAD con menos identidad.
+                </p>
+
+                <p>
+                    El tercer cargo es el que menos cómodo me resulta, y es un fallo de legibilidad más que
+                    de dificultad. No hay tecla de espera.
+                    <span class="mono">advance()</span> está vacía a propósito en SPREAD y SHIFT —
+                    "la mecánica solo avanza cuando el jugador actúa"
+                    (<span class="mono">SpreadMechanic.js:208</span>,
+                    <span class="mono">ShiftMechanic.js:233</span>) — y un turno solo se cierra cuando los
+                    muros o el deslizamiento están agotados. Entonces un jugador que ya tiene la respuesta
+                    y quiere entregar la ronda no puede. Eso no es castigar quedarse quieto; es quitar una
+                    jugada legítima. El hallazgo está registrado como R5 con un costo pequeño, y sigue
+                    abierto porque agregarlo cambia el tempo de las tres pruebas a la vez.
+                </p>
+
+                <p>
+                    El cuarto cargo es mío como autor, no del jugador. Como los relojes corren en segundos
+                    reales, las pruebas automáticas se volvieron sensibles a la latencia del equipo. Un
+                    drenaje pasivo de oxígeno atado al reloj de pared produjo un falso negativo en la suite
+                    E2E con el modificador <span class="mono">scarce</span>, y el arreglo fue congelar el reloj
+                    en las pruebas
+                    (<span class="mono">src/core/gameLoop.js</span> tiene un reloj congelable y un punto de
+                    entrada <span class="mono">advanceGameClock</span>). Hacer el reloj testeable significaba
+                    hacerlo una cosa explícita e inyectable en lugar de una llamada a
+                    <span class="mono">Date.now()</span> repartida por el bucle. Ese fue el resultado de
+                    ingeniería correcto de una decisión de diseño, y no lo habría obtenido si el juego
+                    hubiera sido puramente por turnos.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="disclosure">5 · Cuatro capas, apagadas por defecto</h2>
+
+                <p>
+                    Encima de las tres pruebas hay cuatro capas de mecánica opcionales: Eco de Ventana
+                    (window echo), Marea del Vacío (void tide), Brechas del Umbral (threshold rifts) y
+                    Membrana (membrane). Las cuatro se publican desactivadas. En
+                    <span class="mono">src/settings/settingsDefaults.js:76-79</span> las banderas
+                    <span class="mono">system.*</span> valen <span class="mono">false</span>, y el
+                    cableado de <span class="mono">src/core/game.js</span> lee
+                    <span class="mono">enabled: !loadedState &amp;&amp; …</span>.
+                </p>
+
+                <p>
+                    Esa es una decisión de retención, no un descuido. Un jugador que se encuentra SPREAD,
+                    un reloj de propagación de cinco segundos y un frente de colapso en la misma primera
+                    sesión se encuentra con demasiado. La campaña desbloquea las capas acto por acto: el
+                    Acto I es SPREAD con la interfaz y la presencia, el Acto II es DESCENT y trae N1 y N3,
+                    el Acto III es SHIFT y trae N2, el Acto IV trae N4 y presencia alta. Cada acto fija
+                    además su propio modificador — standard, scarce (oxígeno máximo 70), swarm, deep — así
+                    que la curva de presión y el conjunto de mecánicas se mueven juntos en lugar de
+                    competir por la atención.
+                </p>
+
+                <p>
+                    El disclosure progresivo solo funciona, eso sí, si el disclosure llega a ocurrir, y
+                    aquí tengo dos defectos honestos en contra de mi propio diseño.
+                </p>
+
+                <div class="callout callout--warn">
+
+                    <h3>Dos cosas en las que la auditoría me pilló haciéndolo mal</h3>
+
+                    <p>
+                        <strong>C2.</strong> El texto de ayuda de los ajustes promete que "las partidas
+                        guardadas conservan su ajuste" (<span class="mono">src/i18n/translations/es.js:797</span>)
+                        mientras el cableado apaga las cuatro capas al cargar. Una segunda partida cargada
+                        desde un save pierde su mecánica en silencio, sin aviso.
+                    </p>
+
+                    <p>
+                        <strong>C3.</strong> Los objetivos de campaña de II.2, III.1-3 y IV.1 dependen de
+                        Eco, Membrana y Brechas — que vienen apagadas por defecto, y que la campaña nunca
+                        enciende. El dossier se puede cerrar; su condición de mérito no. La puerta del
+                        disclosure está dibujada pero no conectada.
+                    </p>
+
+                </div>
+
+                <p>
+                    Las dos son problemas de casi una línea con una consecuencia real para el jugador, y
+                    las dos son el modo de fallo exacto del contenido con puerta: el diseñador sabe cuándo
+                    se supone que una capa se abre, y nada en el código lo sabe.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="measurement">6 · Medir en lugar de opinar</h2>
+
+                <p>
+                    Lo del reloj es fácil de afirmar y difícil de ver a ojo, así que dejé de mirar a ojo.
+                    Dos scripts desechables viven en la evaluación como evidencia.
+                </p>
+
+                <p>
+                    El primero importa el verdadero <span class="mono">createBoard</span> y la clase real
+                    <span class="mono">DescentMechanic</span>, corre su <span class="mono">init()</span>
+                    de verdad, y recorre el tablero con la regla de paso literal y la regla de sello
+                    literal. No juega; mide alcanzabilidad. En el generador de tableros que yo había
+                    escrito — un relleno de tablero de ajedrez, <span class="mono">(x + y) %
+                    2</span> — imprimía 15 casillas transitables alcanzables de 200 en el turno cero y
+                    cero posiciones de sello alcanzables durante cuarenta turnos. En un tablero de
+                    ajedrez no hay dos casillas vacías ortogonalmente adyacentes, así que el jugador no
+                    podía bajar en absoluto, y sellar exige adyacencia. El Acto II no era difícil. El Acto
+                    II era inganable, y el cupo de cinco era inalcanzable por construcción.
+                </p>
+
+                <div class="code">
+<span class="cmt"># descent-reach, before the generator fix</span>
+tablero 10x20 · semilla en 3,5 y 6,8 · jugador en 5,0
+turno 0: celulas transitables alcanzables = <span class="val">15 de 200</span>
+turno 0: posiciones de sello alcanzables = <span class="val">0</span>
+turno 2: alcanzables 1 · sellos 0 · atrapado <span class="key">true</span>
+primera posicion de sello alcanzable en el turno: <span class="key">NINGUNA en 40 turnos</span>
+
+<span class="cmt"># after</span>
+turno 0: celulas transitables alcanzables = <span class="val">144 de 200</span>
+turno 0: posiciones de sello alcanzables = <span class="val">4</span>
+                </div>
+
+                <p>
+                    Por qué no lo pilló ninguna prueba: el modo práctica y las pruebas unitarias entraban
+                    por <span class="mono">hydrate()</span>, que no llama a
+                    <span class="mono">init()</span>, y con tableros armados a mano con el jugador ya
+                    parado al lado del foco. La primera prueba del repositorio que llama al
+                    <span class="mono">init()</span> real es la que se escribió después del bug. Esa es
+                    la lección más transferible de todo este artículo: <em>mis pruebas comprobaban un
+                    tablero que el juego nunca generó.</em>
+                </p>
+
+                <p>
+                    El segundo script sí juega, contra las clases reales y sin interfaz: dos políticas
+                    (una oportunista con BFS que respeta el frente de colapso, y otra que baja en línea
+                    recta y sella lo que tiene al lado), oxígeno máximo 100 y 70, y tres cadencias de
+                    propagación (cada 0, 5 y 3 turnos). Doce configuraciones × 50 repeticiones = 600
+                    partidas, 50 victorias de 50 en cada configuración. La mediana de duración es 29–32
+                    turnos, contra un par de 26, y hay un techo estructural alrededor de 38 porque el
+                    pozo se cierra solo. El oxígeno de cierre queda en 26–68, y entra un sello cada
+                    4.5–5.0 turnos.
+                </p>
+
+                <p>
+                    Un 100% de victorias de un bot no es una afirmación de dificultad: dice que la prueba
+                    es soluble bajo dos estrategias razonables, que es el mínimo exigible, y no dice nada
+                    sobre si es <em>interesante</em>. Lo conservo porque cambia un vibe por un número, y
+                    porque la mediana de turnos es la primera entrada real que tengo para la cifra de
+                    duración de sesión que el juego todavía no publica.
+                </p>
+
+                <p class="footnote">
+                    Umbrales actuales, para referencia: 923/923 chequeos unitarios en verde, medidos de
+                    nuevo el 30 de noviembre de 2026 (<span class="mono">node --test</span>, 623 llamadas
+                    a <span class="mono">test()</span> en 53 archivos unitarios), y una suite de
+                    Playwright de 151 pruebas en 19 archivos de spec cuya última pasada completa
+                    documentada fue 147/151 — hoy aplazada por decisión mía, no por un fallo.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band band--game">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="open">7 · Lo que sigue abierto</h2>
+
+                <p>
+                    Lo enumero sin adornos, porque lo interesante de una nota de diseño es la parte que
+                    todavía no está terminada.
+                </p>
+
+                <ul>
+
+                    <li>
+                        <strong>Ninguna curva de presión declarada.</strong> Tengo cupos (8 / 5 / 2) y
+                        turnos par (24 / 26 / 30), pero no tengo una duración medida por sesión o por
+                        campaña, así que no puedo decir honestamente "una corrida dura X". El paso más
+                        barato son tres sesiones reales a través del reporte de balance y la telemetría
+                        local, y escribir el número medido.
+                    </li>
+
+                    <li>
+                        <strong>La agencia es el eje más débil de todo el sistema.</strong> En la
+                        scorecard de la propia auditoría de mecánicas, el criterio más bajo no es
+                        claridad ni retroalimentación: es agencia — interferencia 3/10, presencia 4/10,
+                        realidad 4/10, propagación 5/10. El juego es fuerte aplicando presión y débil
+                        dándole al jugador una respuesta deliberada contra esa presión. Eso es un
+                        hallazgo de nivel de diseño y no lo he arreglado.
+                    </li>
+
+                    <li>
+                        <strong>Dos de siete finales son alcanzables en una instalación normal.</strong>
+                        Hay siete u ocho finales definidos en el código, pero la fase de campaña que pone
+                        la tarjeta de transmisión en pantalla para los Actos II–IV está inconclusa, y la
+                        evaluación midió el Acto II como injugable antes del arreglo del generador.
+                        Publicar finales que el jugador no puede alcanzar es el hueco más caro de la lista.
+                    </li>
+
+                    <li>
+                        <strong>El jugador no puede ver su propia historia.</strong> El puntaje se quitó
+                        de los guardados y de las pantallas, y nada lo reemplazó. Hay sistema de guardado,
+                        un perfil y telemetría, pero ninguna pantalla donde el jugador lea lo que hizo.
+                        Sin registro no hay "una más", y es también la razón por la que la página de
+                        lanzamiento no tiene una cifra de duración o de completado que citar.
+                    </li>
+
+                    <li>
+                        <strong>El bucle de oxígeno de SHIFT sigue renovándose solo</strong> (P2), y el
+                        uniforme que llega después de un drenaje puede volver a satisfacer el umbral de
+                        tres huecos de inmediato. El cupo de dos lo empeora: con una meta tan chica la
+                        manifestación profunda puede aparecer ya en el Acto II, rompiendo la progresión
+                        pensada de mirada y luego fauces.
+                    </li>
+
+                </ul>
+
+                <p>
+                    Si tuviera que quedarme con una frase de esta nota, es la poco elegante: un juego de
+                    paciencia necesita un reloj que duela, y una vez que lo agregas tienes que volver a
+                    medir todo lo que creías saber sobre tu propia dificultad — incluyendo si el nivel era
+                    ganable alguna vez. El mío no lo era, en uno de cuatro actos, y me enteré con un
+                    script de alcanzabilidad y no con un playtest.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Relacionados</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Diseño de juegos</span>
+                            <span class="chip chip--muted">Accesibilidad</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="screen-reader-grid-es.html">
+                                Leerle a un lector de pantalla una grilla de 10 columnas
+                            </a>
+                        </h3>
+
+                        <p>
+                            El mismo modelo de estado que mueve el reloj de turnos tiene que poder
+                            leerse en voz alta. Cómo se ordena el anuncio, y por qué escribirlo obligó
+                            a que el objeto de estado fuera explícito.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>8 min</dd>
+
+                        <dt>Archivado</dt>
+                        <dd>noviembre 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Seguridad</span>
+                            <span class="chip chip--muted">Método</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="evidence-you-can-re-run-es.html">
+                                Evidencia que otra persona puede volver a correr
+                            </a>
+                        </h3>
+
+                        <p>
+                            El script de alcanzabilidad de arriba es una versión chica de una regla más
+                            grande: una afirmación que nadie puede repetir es una opinión. El pipeline de
+                            evidencia de XAMMU, escrito como método.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>11 min</dd>
+
+                        <dt>Archivado</dt>
+                        <dd>noviembre 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Proyecto</span>
+                            <span class="chip chip--muted">Track de juegos</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="../games-es.html#dead-space">
+                                KISPAT: DEAD SPACE — la página del proyecto
+                            </a>
+                        </h3>
+
+                        <p>
+                            Stack, versiones publicadas, umbrales y la lista completa de lo que el juego
+                            no hace.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Track</dt>
+                        <dd>Juegos</dd>
+
+                        <dt>Versión</dt>
+                        <dd>1.3.2</dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--game">SIGUIENTE PASO</p>
+
+            <h2>¿Querés discutir con los números?</h2>
+
+            <p>
+                La forma más rápida es una pantalla compartida del tablero con el reloj congelado, para
+                que podamos recorrerlo un turno a la vez. Muestro la salida del script de alcanzabilidad
+                sobre el generador de tablero de ajedrez y el barrido de 600 partidas, y podemos discrepar
+                sobre la economía de oxígeno de SHIFT con los números reales en pantalla.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">Escríbeme</a>
+
+                <a href="../games-es.html" class="button button-secondary">Ir al track de juegos</a>
+
+                <a href="../writing-es.html" class="button button-secondary">Todos los artículos</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="../games-es.html">Juegos</a>
+            <a href="../security-es.html">Seguridad</a>
+            <a href="../writing-es.html">Artículos</a>
+            <a href="../about-es.html">Acerca de</a>
+            <a href="containment-loop.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../js/main.js"></script>
+
+</body>
+</html>

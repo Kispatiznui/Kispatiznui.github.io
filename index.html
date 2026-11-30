@@ -1,27 +1,44 @@
 <!DOCTYPE html>
-
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-```
-<meta
-    name="description"
-    content="Luis Felipe Martínez — Game Designer and Software Developer working across games, software, automation and experimental AI systems."
->
+    <title>Luis Felipe Martínez — Game Design &amp; Web Security | Kispat</title>
 
-<title>Luis Felipe Martínez | Kispat</title>
+    <meta
+        name="description"
+        content="Portfolio of Luis Felipe Martínez (Kispat): shipped browser and Windows games, and authored security tooling. Turn-based containment puzzle with 923 unit tests, wave-based action game on itch.io, XAMMU WAF behaviour profiler, Dockerised red-team kit.">
 
-<link rel="stylesheet" href="css/style.css">
-```
+    <meta name="author" content="Luis Felipe Martínez">
 
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Luis Felipe Martínez — Game Design &amp; Web Security">
+    <meta property="og:description" content="Two disciplines, one method: build the system, measure it, document what it actually does.">
+    <meta property="og:image" content="https://kispatiznui.github.io/assets/img/hero-containment.jpg">
+    <meta property="og:url" content="https://kispatiznui.github.io/">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="alternate" hreflang="es" href="index-es.html">
+    <link rel="alternate" hreflang="en" href="index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="css/style.css">
 </head>
 
 <body>
 
-```
+<a class="skip-link" href="#main">Skip to content</a>
+
 <div class="cursor-glow" aria-hidden="true"></div>
+
 
 <!-- =====================================================
      HEADER
@@ -31,41 +48,28 @@
 
     <div class="container nav-container">
 
-        <a href="index.html" class="logo">
-            KISPAT
-        </a>
+        <a href="index.html" class="logo">Kispat</a>
 
         <button
             class="menu-toggle"
             type="button"
             aria-label="Open navigation"
             aria-expanded="false"
-        >
-            Menu
-        </button>
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
 
         <nav class="navigation" aria-label="Main navigation">
 
-            <a
-                href="index.html"
-                class="nav-link active"
-            >
-                Home
-            </a>
+            <a href="index.html"      class="nav-link active" aria-current="page">Home</a>
+            <a href="games.html"      class="nav-link">Games</a>
+            <a href="security.html"   class="nav-link nav-link--sec">Security</a>
+            <a href="writing.html"    class="nav-link">Writing</a>
+            <a href="about.html"      class="nav-link">About</a>
 
-            <a
-                href="projects.html"
-                class="nav-link"
-            >
-                Projects
-            </a>
-
-            <a
-                href="about.html"
-                class="nav-link"
-            >
-                About
-            </a>
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="index.html" aria-current="true" lang="en">EN</a>
+                <a href="index-es.html" lang="es">ES</a>
+            </span>
 
         </nav>
 
@@ -74,7 +78,7 @@
 </header>
 
 
-<main>
+<main id="main">
 
     <!-- =================================================
          HERO
@@ -86,62 +90,61 @@
 
             <div class="hero-main reveal">
 
-                <p class="eyebrow">
-                    LUIS FELIPE MARTÍNEZ · KISPAT
-                </p>
+                <p class="eyebrow">Luis Felipe Martínez · Kispat · Chía, Colombia</p>
 
                 <h1>
                     Game Designer
                     <br>
-                    <span>&amp; Software Developer</span>
+                    <span>and <span class="hl">security</span> engineer</span>
                 </h1>
 
                 <p class="hero-description">
-                    I build games, software tools and experimental
-                    systems across backend development, automation
-                    and artificial intelligence research.
+                    I build systems people interact with: games that have to hold up
+                    minute to minute, and security tooling that has to hold up under
+                    scrutiny. Two shipped titles, five authored security tools, and an
+                    audit practice running in production — every claim on this site is
+                    something I can open on my machine and show you.
                 </p>
 
                 <div class="hero-actions">
 
-                    <a
-                        href="projects.html"
-                        class="button button-primary"
-                    >
-                        Explore Projects
-                    </a>
+                    <a href="games.html" class="button button-primary">See the games</a>
 
-                    <a
-                        href="https://github.com/Kispatiznui"
-                        class="button button-secondary"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        GitHub
-                    </a>
+                    <a href="security.html" class="button button-secondary">See the security work</a>
 
                 </div>
 
             </div>
 
-
             <div class="hero-side reveal">
 
-                <span class="side-index">
-                    01 / 03
-                </span>
+                <span class="side-index">01 / 05 · current focus</span>
 
-                <div class="hero-directions">
+                <ul class="hero-directions">
 
-                    <p>Games</p>
-                    <p>Software</p>
-                    <p>Research</p>
+                    <li>
+                        <span>KISPAT: DEAD SPACE</span>
+                        <b>v1.3.2</b>
+                    </li>
 
-                </div>
+                    <li>
+                        <span>THE SWARM BELOW</span>
+                        <b>1.0</b>
+                    </li>
 
-                <span class="side-status">
-                    Currently building
-                </span>
+                    <li>
+                        <span>XAMMU</span>
+                        <b>v1.0.0</b>
+                    </li>
+
+                    <li>
+                        <span>Izkuna</span>
+                        <b>live</b>
+                    </li>
+
+                </ul>
+
+                <span class="side-status">Available for game design and security roles</span>
 
             </div>
 
@@ -151,10 +154,36 @@
 
 
     <!-- =================================================
-         CURRENTLY BUILDING
+         HERO MEDIA
     ================================================== -->
 
-    <section class="current-section">
+    <section class="band" aria-label="Cover">
+
+        <div class="container">
+
+            <div class="hero-media reveal">
+
+                <img
+                    src="assets/img/hero-containment.jpg"
+                    alt="Cover art: a dark containment grid of metal tiles with a crimson seam of light, dissolving into a lattice of cold steel telemetry nodes."
+                    width="1800"
+                    height="1029"
+                    fetchpriority="high">
+
+                <span class="media-credit">Cover art generated with AI · all screenshots on this site are real captures</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         TWO TRACKS
+    ================================================== -->
+
+    <section class="band--raise band">
 
         <div class="container">
 
@@ -162,184 +191,305 @@
 
                 <div>
 
-                    <p class="section-label">
-                        CURRENTLY BUILDING
-                    </p>
+                    <p class="section-label">WHAT I DO</p>
 
                     <h2>
-                        Three active directions.
+                        Two disciplines.
+                        <br>
+                        One method.
                     </h2>
 
                 </div>
 
                 <p class="section-intro">
-                    Selected work from the projects currently
-                    shaping my portfolio.
+                    Design the loop, build it, instrument it, then write down what it
+                    actually does — including the parts that do not work yet. That habit
+                    is what makes the games testable and the security findings defensible.
                 </p>
 
             </div>
 
+            <div class="track-split">
 
-            <div class="current-grid">
+                <a href="games.html" class="track-panel track-panel--game reveal">
 
+                    <div class="track-top">
 
-                <!-- THE SWARM BELOW -->
+                        <p class="section-label section-label--game">TRACK A · GAMES</p>
 
-                <article class="current-card reveal">
-
-                    <div class="card-top">
-
-                        <span>01</span>
-
-                        <span>
-                            GAME DEVELOPMENT
-                        </span>
+                        <span class="track-number">01</span>
 
                     </div>
 
-                    <div class="current-content">
+                    <h3>Game design<br>and shipping</h3>
 
-                        <p class="card-kicker">
-                            BROWSER GAME
-                        </p>
+                    <p>
+                        Turn-based containment, wave combat, narrative deduction. Systems
+                        first: input maps, economy of attention, failure states, feedback.
+                        Both flagship titles ship as Windows builds, not as demos in a folder.
+                    </p>
 
-                        <h3>
-                            The Swarm Below
-                        </h3>
+                    <ul class="track-stats">
+
+                        <li class="chip chip--game">2 shipped titles</li>
+                        <li class="chip chip--game">923 unit tests</li>
+                        <li class="chip chip--game">151 e2e cases</li>
+                        <li class="chip chip--game">7 languages</li>
+
+                    </ul>
+
+                    <span class="track-go">
+                        <span>Open the games track</span>
+                        <span>→</span>
+                    </span>
+
+                </a>
+
+                <a href="security.html" class="track-panel track-panel--sec reveal">
+
+                    <div class="track-top">
+
+                        <p class="section-label section-label--sec">TRACK B · SECURITY</p>
+
+                        <span class="track-number">02</span>
+
+                    </div>
+
+                    <h3>Red team tooling<br>and audits</h3>
+
+                    <p>
+                        Tools that stay inside a written authorisation and produce evidence
+                        someone else can re-run: a WAF behaviour profiler with signed
+                        manifests, a containerised engagement kit, honeypot telemetry,
+                        policy-gated orchestration.
+                    </p>
+
+                    <ul class="track-stats">
+
+                        <li class="chip chip--sec">475 Go tests</li>
+                        <li class="chip chip--sec">21 modules</li>
+                        <li class="chip chip--sec">4 dated self-audits</li>
+                        <li class="chip chip--sec">OWASP · WSTG</li>
+
+                    </ul>
+
+                    <span class="track-go">
+                        <span>Open the security track</span>
+                        <span>→</span>
+                    </span>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         FEATURED WORK
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Featured work</p>
+
+            <div class="card-grid card-grid--feature">
+
+                <!-- DEAD SPACE -->
+
+                <article class="media-card media-card--game reveal">
+
+                    <div class="card-media">
+
+                        <img
+                            src="assets/img/deadspace/03-board-tutorial.jpg"
+                            alt="KISPAT: DEAD SPACE board at turn 4 of 30: a 10-column grid of sealed modules with two red breaches, oxygen at 88 percent, status panel on the left and a containment tutorial panel on the right."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">Shipped · Windows + Web</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">Turn-based containment puzzle</p>
+
+                        <h3><a href="games.html#dead-space">KISPAT: DEAD SPACE</a></h3>
 
                         <p>
-                            A dark atmospheric survival-action game
-                            built for the browser, focused on combat
-                            systems, atmosphere and player feedback.
+                            A 10-column shaft collapses one row every two turns. You slide
+                            rows to line up gaps so infections drain into a single column
+                            and seal them — while oxygen, stability and reality each decay
+                            on their own clock. Four optional mechanic layers unlock through
+                            the campaign instead of dumping on the player at once.
                         </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Version</dt>
+                                <dd>1.3.2</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Source files</dt>
+                                <dd>172</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Unit tests</dt>
+                                <dd>923</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>E2E cases</dt>
+                                <dd>151</dd>
+                            </div>
+
+                        </dl>
 
                         <div class="technology-list">
 
                             <span>JavaScript</span>
-                            <span>HTML5</span>
-                            <span>CSS3</span>
+                            <span>three.js 0.187</span>
+                            <span>Vite</span>
+                            <span>Electron 39</span>
+                            <span>Playwright</span>
 
                         </div>
 
                     </div>
 
-                    <a
-                        href="https://github.com/Kispatiznui/the-swarm-below"
-                        class="project-link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <span>View project</span>
-                        <span>↗</span>
-                    </a>
+                    <div class="card-foot">
+
+                        <a href="games.html#dead-space" class="project-link">
+                            <span>Design breakdown</span>
+                            <span>↗</span>
+                        </a>
+
+                        <span class="project-status">Local build · 4 installers</span>
+
+                    </div>
 
                 </article>
 
 
-                <!-- AUTOMATION BRAIN -->
+                <!-- XAMMU -->
 
-                <article class="current-card reveal">
+                <article class="media-card media-card--sec reveal">
 
-                    <div class="card-top">
+                    <div class="card-media card-media--none" aria-hidden="false">
 
-                        <span>02</span>
+                        <svg viewBox="0 0 400 150" role="img" aria-label="Diagram: an inert probe corpus enters a single authorised egress channel, hits a perimeter, and produces a signed, hash-chained evidence bundle.">
+                            <defs>
+                                <style>
+                                    .ln { stroke: #5f9dc4; stroke-width: 1; fill: none; }
+                                    .bx { fill: none; stroke: #23282c; stroke-width: 1; }
+                                    .tx { fill: #9aa0a4; font: 500 9px "JetBrains Mono", monospace; letter-spacing: .08em; }
+                                    .hl { fill: #8cc6e8; }
+                                </style>
+                            </defs>
+                            <rect class="bx" x="8" y="52" width="86" height="46"/>
+                            <text class="tx" x="16" y="72">INERT</text>
+                            <text class="tx" x="16" y="84">CORPUS</text>
+                            <path class="ln" d="M94 75h34"/>
+                            <rect class="bx" x="128" y="40" width="72" height="70"/>
+                            <text class="tx hl" x="136" y="66">SIGNED</text>
+                            <text class="tx hl" x="136" y="78">C-09</text>
+                            <text class="tx" x="136" y="94">GATE</text>
+                            <path class="ln" d="M200 75h34"/>
+                            <rect class="bx" x="234" y="52" width="70" height="46"/>
+                            <text class="tx" x="242" y="72">PERIMETER</text>
+                            <text class="tx" x="242" y="84">BEHAVIOUR</text>
+                            <path class="ln" d="M304 75h30"/>
+                            <rect class="bx" x="334" y="30" width="58" height="90"/>
+                            <text class="tx hl" x="341" y="52">ED25519</text>
+                            <text class="tx" x="341" y="66">HASH</text>
+                            <text class="tx" x="341" y="78">CHAIN</text>
+                            <text class="tx" x="341" y="94">BUNDLE</text>
+                        </svg>
 
-                        <span>
-                            SOFTWARE &amp; AUTOMATION
-                        </span>
+                        <span class="card-flag card-flag--sec">Public · Apache-2.0</span>
 
                     </div>
 
-                    <div class="current-content">
+                    <div class="card-body">
 
-                        <p class="card-kicker">
-                            BACKEND SYSTEM
-                        </p>
+                        <p class="card-kicker">Defensive behaviour profiler</p>
 
-                        <h3>
-                            Automation Brain
-                        </h3>
+                        <h3><a href="cases/xammu/index.html">XAMMU</a></h3>
 
                         <p>
-                            A modular backend system that interprets
-                            natural-language commands and executes
-                            automated tasks through a structured
-                            execution engine.
+                            A perimeter is usually described, never measured. XAMMU sends
+                            inert, marker-shaped requests through one authorised channel and
+                            records how the WAF actually treats them across five dimensions —
+                            then publishes the result as a hash-chained bundle with an Ed25519
+                            manifest, so a reader can verify the evidence was not edited after
+                            the fact. It does not scan for vulnerabilities and it does not
+                            exploit anything.
                         </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Language</dt>
+                                <dd>Go 1.22</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Packages</dt>
+                                <dd>21</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Test funcs</dt>
+                                <dd>475</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Go files</dt>
+                                <dd>187</dd>
+                            </div>
+
+                        </dl>
 
                         <div class="technology-list">
 
-                            <span>Python</span>
-                            <span>Backend</span>
-                            <span>Automation</span>
+                            <span>Go</span>
+                            <span>CLI</span>
+                            <span>Ed25519</span>
+                            <span>SARIF</span>
+                            <span>Append-only evidence</span>
 
                         </div>
 
-                    </div>
-
-                    <a
-                        href="https://github.com/Kispatiznui/automation-brain"
-                        class="project-link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <span>View project</span>
-                        <span>↗</span>
-                    </a>
-
-                </article>
-
-
-                <!-- AWGS -->
-
-                <article class="current-card reveal">
-
-                    <div class="card-top">
-
-                        <span>03</span>
-
-                        <span>
-                            AI RESEARCH
-                        </span>
-
-                    </div>
-
-                    <div class="current-content">
-
-                        <p class="card-kicker">
-                            EXPERIMENTAL SYSTEM
+                        <p class="card-note card-note--sec">
+                            Honest status: functional and in review, not an approved product.
+                            Two acceptance criteria — CI and an external engineer review —
+                            are still open.
                         </p>
 
-                        <h3>
-                            AWGS Kernel
-                        </h3>
-
-                        <p>
-                            A semantic reasoning, identity evolution
-                            and metadata intelligence engine designed
-                            for autonomous AI agents and knowledge
-                            systems.
-                        </p>
-
-                        <div class="technology-list">
-
-                            <span>Python</span>
-                            <span>AI</span>
-                            <span>Research</span>
-
-                        </div>
-
                     </div>
 
-                    <a
-                        href="https://github.com/Kispatiznui/awgs-kernel"
-                        class="project-link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        <span>View project</span>
-                        <span>↗</span>
-                    </a>
+                    <div class="card-foot">
+
+                        <a href="https://github.com/founderkispat/Xammu" class="project-link" target="_blank" rel="noopener noreferrer">
+                            <span>Repository</span>
+                            <span>↗</span>
+                        </a>
+
+                        <a href="cases/xammu/index.html" class="project-link">
+                            <span>Case file</span>
+                            <span>→</span>
+                        </a>
+
+                    </div>
 
                 </article>
 
@@ -351,150 +501,63 @@
 
 
     <!-- =================================================
-         SELECTED WORK
+         NUMBERS
     ================================================== -->
 
-    <section class="selected-section">
+    <section class="band--raise band">
 
         <div class="container">
 
-            <div class="section-heading reveal">
+            <div class="section-heading section-heading--stacked reveal">
 
                 <div>
 
-                    <p class="section-label">
-                        SELECTED WORK
-                    </p>
+                    <p class="section-label">PROOF, NOT ADJECTIVES</p>
 
-                    <h2>
-                        Different tools.
-                        <br>
-                        One approach.
-                    </h2>
+                    <h2>What is actually on disk.</h2>
 
                 </div>
 
-                <a
-                    href="projects.html"
-                    class="text-link"
-                >
-                    View all projects <span>→</span>
-                </a>
+                <p class="section-intro">
+                    Every figure below is countable in the repository it comes from. Where a
+                    project is unfinished, the card says so instead of rounding it up.
+                </p>
 
             </div>
 
+            <dl class="metric-row reveal">
 
-            <div class="category-grid">
+                <div class="metric">
+                    <dt>Games shipped</dt>
+                    <dd>2<small>Windows installers + itch.io build</small></dd>
+                </div>
 
+                <div class="metric">
+                    <dt>Security tools authored</dt>
+                    <dd>5<small>Go, Python, Docker</small></dd>
+                </div>
 
-                <a
-                    href="projects.html#games"
-                    class="category-card reveal"
-                >
+                <div class="metric">
+                    <dt>Automated tests</dt>
+                    <dd>1100+<small>across DEAD SPACE, XAMMU, SSH-Trap, Izkuna</small></dd>
+                </div>
 
-                    <span class="category-number">
-                        01
-                    </span>
+                <div class="metric">
+                    <dt>Dated audits</dt>
+                    <dd>4<small>of my own platform · 0 client reports published</small></dd>
+                </div>
 
-                    <div>
+                <div class="metric">
+                    <dt>Languages localised</dt>
+                    <dd>7<small>EN · ES · FR · PT-BR · ZH-Hans · KO · JA</small></dd>
+                </div>
 
-                        <p class="section-label">
-                            GAMES
-                        </p>
+                <div class="metric">
+                    <dt>Written articles</dt>
+                    <dd>4<small>design post-mortems and method notes</small></dd>
+                </div>
 
-                        <h3>
-                            Interactive
-                            <br>
-                            Experiences
-                        </h3>
-
-                        <p>
-                            Game design, gameplay systems,
-                            browser games and experimental
-                            interactive projects.
-                        </p>
-
-                    </div>
-
-                    <span class="category-arrow">
-                        ↗
-                    </span>
-
-                </a>
-
-
-                <a
-                    href="projects.html#software"
-                    class="category-card reveal"
-                >
-
-                    <span class="category-number">
-                        02
-                    </span>
-
-                    <div>
-
-                        <p class="section-label">
-                            SOFTWARE
-                        </p>
-
-                        <h3>
-                            Tools &amp;
-                            <br>
-                            Automation
-                        </h3>
-
-                        <p>
-                            Backend systems, automation,
-                            web scraping, REST APIs and
-                            practical developer tools.
-                        </p>
-
-                    </div>
-
-                    <span class="category-arrow">
-                        ↗
-                    </span>
-
-                </a>
-
-
-                <a
-                    href="projects.html#research"
-                    class="category-card reveal"
-                >
-
-                    <span class="category-number">
-                        03
-                    </span>
-
-                    <div>
-
-                        <p class="section-label">
-                            RESEARCH
-                        </p>
-
-                        <h3>
-                            AI &amp;
-                            <br>
-                            Experimental Systems
-                        </h3>
-
-                        <p>
-                            Adaptive systems, artificial
-                            intelligence and experimental
-                            software architectures.
-                        </p>
-
-                    </div>
-
-                    <span class="category-arrow">
-                        ↗
-                    </span>
-
-                </a>
-
-            </div>
+            </dl>
 
         </div>
 
@@ -502,52 +565,137 @@
 
 
     <!-- =================================================
-         PROFILE
+         WRITING PREVIEW
     ================================================== -->
 
-    <section class="profile-section">
+    <section class="band">
 
-        <div class="container profile-grid">
+        <div class="container">
 
-            <div class="reveal">
+            <p class="rule rule--sec reveal">Writing</p>
 
-                <p class="section-label">
-                    PROFILE
-                </p>
+            <div class="writing-list reveal">
 
-                <h2>
-                    From ideas
-                    <br>
-                    to working systems.
-                </h2>
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Game design</span>
+                            <span class="chip chip--muted">Post-mortem</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/containment-loop.html">
+                                Designing a turn clock that punishes standing still
+                            </a>
+                        </h3>
+
+                        <p>
+                            Why DEAD SPACE collapses a row every two turns, what that single
+                            constraint did to oxygen economy, and the three mechanics I cut
+                            because they made waiting free.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>9 min</dd>
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Security</span>
+                            <span class="chip chip--muted">Method</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/evidence-you-can-re-run.html">
+                                Evidence someone else can re-run
+                            </a>
+                        </h3>
+
+                        <p>
+                            A finding that cannot be reproduced is an opinion. How XAMMU
+                            structures a run — inert corpus, single egress channel, signed
+                            manifest, append-only chain — so the reader holds the same
+                            artefacts I do.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>11 min</dd>
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Security</span>
+                            <span class="chip chip--muted">Access control</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/authorisation-as-code.html">
+                                Authorisation as code, not as a promise
+                            </a>
+                        </h3>
+
+                        <p>
+                            Scope statements get ignored under deadline pressure. Notes on
+                            enforcing them in the tool: CIDR allowlists, time windows,
+                            per-target rate limits and a hash-chained ledger that records
+                            every refusal.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>10 min</dd>
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
 
             </div>
 
+            <p style="margin-top:1.6rem">
 
-            <div class="profile-text reveal">
-
-                <p>
-                    I approach development through projects:
-                    identify a problem, research the required
-                    technology, build a solution, test it and
-                    document the result.
-                </p>
-
-                <p>
-                    My work combines game development, Python
-                    software, backend systems, automation,
-                    web technologies and experimental
-                    artificial intelligence.
-                </p>
-
-                <a
-                    href="about.html"
-                    class="text-link"
-                >
-                    More about me <span>→</span>
+                <a href="writing.html" class="text-link">
+                    <span>All writing</span>
+                    <span>→</span>
                 </a>
 
-            </div>
+            </p>
 
         </div>
 
@@ -555,59 +703,140 @@
 
 
     <!-- =================================================
-         CONTACT
+         CONTACT + SOCIAL
     ================================================== -->
 
     <section class="contact-section">
 
         <div class="container contact-content reveal">
 
-            <p class="section-label">
-                CONTACT
-            </p>
+            <p class="section-label">CONTACT &amp; PROFILES</p>
 
             <h2>
-                Let's build
+                Pick the track.
                 <br>
-                something interesting.
+                Send the problem.
             </h2>
 
             <p>
-                Available for software development, game
-                development, automation and technical projects.
+                Open to game design and gameplay programming roles, and to security
+                engineering work — detection engineering, web app assessment, tooling.
+                Based in Chía, available for Bogotá on-site, hybrid or remote.
             </p>
 
-            <div class="contact-links">
+            <div class="social-rail">
 
-                <a href="mailto:martinezbluisf@gmail.com">
-                    Email
+                <a class="social-item social-item--game" href="mailto:martinezbluisf@gmail.com">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2V5zm2 2v.2l8 5.3 8-5.3V7H4z"/></svg>
+
+                    <span class="social-label">
+                        <b>Email</b>
+                        <span>martinezbluisf@gmail.com</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
                 </a>
 
-                <a
-                    href="https://github.com/Kispatiznui"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    GitHub
+                <a class="social-item" href="https://github.com/Kispatiznui" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.7.3-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 015 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .3.3.6.9.6 1.9v2.8c0 .3.2.6.7.5A10 10 0 0012 2z"/></svg>
+
+                    <span class="social-label">
+                        <b>GitHub · personal</b>
+                        <span>github.com/Kispatiznui</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
                 </a>
 
-                <a
-                    href="https://www.linkedin.com/in/luis-felipe-martinez-637605316"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    LinkedIn
+                <a class="social-item" href="https://github.com/founderkispat" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4V4zm2 4v8h12v-8H6zm2 2h8v4H8v-4z"/></svg>
+
+                    <span class="social-label">
+                        <b>GitHub · Izkuna</b>
+                        <span>github.com/founderkispat</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
                 </a>
 
-                <a
-                    href="https://x.com/kispatiznui"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    X
+                <a class="social-item social-item--game" href="https://kispatiznui.itch.io/the-swarm-below" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l1.3-3h13.4L20 7v2.3c0 .9-.8 1.6-1.7 1.6-.9 0-1.7-.7-1.7-1.6 0 .9-.8 1.6-1.7 1.6s-1.7-.7-1.7-1.6c0 .9-.8 1.6-1.7 1.6S6.8 9.8 6.8 8.9c0 .9-.8 1.6-1.7 1.6S3.4 9.8 3.4 8.9L4 7zm-.6 4.6c.7 0 1.3.3 1.7.8.4-.5 1-.8 1.7-.8s1.3.3 1.7.8c.4-.5 1-.8 1.7-.8s1.3.3 1.7.8c.4-.5 1-.8 1.7-.8s1.3.3 1.7.8c.4-.5 1-.8 1.7-.8.8 0 1.5.4 2 1l-1 5.3c-.2 1.1-1.2 1.9-2.3 1.9H6.3c-1.1 0-2.1-.8-2.3-1.9l-1-5.3c.5-.6 1.2-1 2-1z"/></svg>
+
+                    <span class="social-label">
+                        <b>itch.io</b>
+                        <span>kispatiznui.itch.io</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item social-item--game" href="https://x.com/Kispatdreams" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 3h3.2l-7 8 7.3 10h-6l-4.3-6-4.9 6H1.6l7.5-8.6L2.2 3h6.1l3.9 5.5L17.5 3zm-1.1 16.6h1.8L7.6 4.8H5.7l10.7 14.8z"/></svg>
+
+                    <span class="social-label">
+                        <b>X · dev log</b>
+                        <span>x.com/Kispatdreams</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item" href="https://www.linkedin.com/in/luis-felipe-martinez-637605316" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3V9zm7 0h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95C21.6 8.75 22 11 22 14.1V21h-4v-6.2c0-1.5-.03-3.4-2.1-3.4-2.1 0-2.4 1.6-2.4 3.3V21h-4V9z"/></svg>
+
+                    <span class="social-label">
+                        <b>LinkedIn</b>
+                        <span>luis-felipe-martinez</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item" href="https://izkuna.site" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3zm0 2.2L6 6.4V11c0 3.9 2.4 7 6 8.7 3.6-1.7 6-4.8 6-8.7V6.4l-6-2.2zM8.6 12.4l1.4 1.4 3.4-3.4 1.4 1.4-4.8 4.8-2.8-2.8 1.4-1.4z"/></svg>
+
+                    <span class="social-label">
+                        <b>Izkuna · audit practice</b>
+                        <span>izkuna.site</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item" href="cv-luis-martinez-en.html">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v14H6V2zm2 3v12h7V8h-2V5H8zm1.5 5h4v1.5h-4zm0 3h4v1.5h-4z"/></svg>
+
+                    <span class="social-label">
+                        <b>Curriculum vitae</b>
+                        <span>EN · ES · one page</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
                 </a>
 
             </div>
+
+            <p class="footnote">
+                Bugcrowd, HackerOne and HackTheBox profiles are not listed here yet because I
+                have not published a verified handle for them. Ask and I will send the profile
+                link directly — I would rather hand over the real thing than print a guess.
+            </p>
 
         </div>
 
@@ -624,14 +853,17 @@
 
     <div class="container footer-content">
 
-        <p>
-            © <span id="year"></span>
-            Luis Felipe Martínez
-        </p>
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
 
-        <p>
-            Kispat · Games · Software · Research
-        </p>
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="games.html">Games</a>
+            <a href="security.html">Security</a>
+            <a href="writing.html">Writing</a>
+            <a href="about.html">About</a>
+            <a href="index-es.html" lang="es">Español</a>
+
+        </nav>
 
     </div>
 
@@ -639,7 +871,6 @@
 
 
 <script src="js/main.js"></script>
-```
 
 </body>
 </html>

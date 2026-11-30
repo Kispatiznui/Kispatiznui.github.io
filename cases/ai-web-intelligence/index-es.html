@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Web Intelligence — plataforma pasiva de postura, expediente del caso | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Expediente de AI Web Intelligence: una plataforma en Python 3.12 y Node 20 para descubrir sitios, hacer fingerprinting de stacks, recopilar evidencia de constructores de sitios basados en IA y auditar pasivamente la postura de seguridad. Se muestra como un trabajo parcial, con la protección SSRF escrita y probada antes de que existiera la ruta de peticiones.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="AI Web Intelligence — la decisión de seguridad vino antes que la función">
+    <meta property="og:description" content="Existen los contratos, una protección SSRF con pruebas y un endpoint de salud. El motor HTTP no. Ese orden es el punto.">
+
+    <link rel="alternate" hreflang="es" href="./index-es.html">
+    <link rel="alternate" hreflang="en" href="./index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../../index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="../../index-es.html"    class="nav-link">Inicio</a>
+            <a href="../../games-es.html"    class="nav-link">Juegos</a>
+            <a href="../../security-es.html" class="nav-link nav-link--sec active" aria-current="page">Seguridad</a>
+            <a href="../../writing-es.html"  class="nav-link">Artículos</a>
+            <a href="../../about-es.html"    class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="./index.html" lang="en">EN</a>
+                <a href="./index-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">CASE-03 · PYTHON 3.12 + NODE 20 · EN PROGRESO</p>
+
+            <h1>
+                AI Web Intelligence —
+                <br>
+                <span>un trabajo parcial, etiquetado como tal.</span>
+            </h1>
+
+            <p class="page-intro">
+                El objetivo es una plataforma que descubre sitios, hace fingerprinting de su stack,
+                recopila evidencia de constructores de sitios basados en IA y audita la postura de
+                seguridad de lo que encuentra — pasivamente, es decir, sin escaneos intrusivos. Hoy
+                es un esqueleto, contratos versionados, un endpoint de salud y una protección SSRF con
+                su propio archivo de pruebas. El motor HTTP, el fingerprinting y el dashboard no están
+                escritos. Lo muestro por el orden en que se construyeron, no por hasta dónde llegó.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">Python 3.12 · Node 20</span>
+                <span class="chip chip--sec">Backend FastAPI · frontend pnpm</span>
+                <span class="chip chip--muted">Repositorio público · último commit 2026-10-22</span>
+                <span class="chip chip--warn">Estado: scaffold + contratos + pruebas SSRF</span>
+                <span class="chip chip--muted">Motor, fingerprinting y dashboard pendientes</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <p class="rule rule--sec reveal">Contenido</p>
+
+            <nav class="toc reveal" aria-label="Secciones del caso">
+
+                <a href="#problem">01 — El problema que responde</a>
+                <a href="#is-and-is-not">02 — Qué es, y qué no es</a>
+                <a href="#architecture">03 — Arquitectura y estructura del repositorio</a>
+                <a href="#facts">04 — Hechos medidos, incluido lo que falta</a>
+                <a href="#method">05 — Método y cómo reproducirlo</a>
+                <a href="#limits">06 — Límites y riesgo residual</a>
+                <a href="#interview">07 — Preguntas de entrevista que esto invita</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="problem">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LA PREGUNTA</p>
+
+                    <h2>Dos preguntas, y solo una de ellas va de constructores de IA.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    La pregunta de mercado es real: una proporción creciente de sitios de pequeños
+                    negocios ya los genera un constructor de IA, y nadie tiene una visión medida de
+                    qué constructores, sobre qué infraestructura, con qué postura. La pregunta de
+                    ingeniería es la que decide si me puedo quedar con los datos: cómo solicitas una
+                    URL hostil a escala sin convertirte en lo que estás auditando.
+                </p>
+
+            </div>
+
+            <div class="prose reveal">
+
+                <p>
+                    Una herramienta como esta pasa toda su vida haciendo una cosa peligrosa: toma un
+                    hostname que alguien escribió en un formulario, lo resuelve y hace una petición
+                    saliente hacia lo que sea que devuelva. Esa frase describe un SSRF. Súmale un
+                    crawler que sigue enlaces, un "detector de constructores de IA" que pide rutas
+                    candidatas, y un runner de frameworks que dispara por shell a httpx y nuclei, y
+                    tienes un servicio cuyo comportamiento por defecto es abrir agujeros desde dentro
+                    de tu red hacia lo que un desconocido nombre.
+                </p>
+
+                <p>
+                    Así que la función que escribí primero fue la protección, y la escribí contra la
+                    librería estándar solamente, para que la protección no tenga ninguna dependencia
+                    que pueda fallar abierta. El transporte que la usaría sigue sin existir. Es un
+                    historial de commits raro de ver, y deliberado.
+                </p>
+
+                <p>
+                    La segunda pregunta — qué sitios construyó un constructor de sitios de IA —
+                    necesita disciplina de evidencia tanto como necesita peticiones. Una afirmación de
+                    fingerprinting tiene que decir qué se observó, qué se deduce y qué falta. Lo demás
+                    es una suposición con un logo encima. Las reglas del propio proyecto dicen lo
+                    mismo en una línea: ningún resultado se inventa, y lo que no corrió se marca
+                    <em>not_executed</em>.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band--sec band" id="is-and-is-not">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ALCANCE DE LA HERRAMIENTA</p>
+
+                    <h2>Pasivo es una afirmación técnica, así que tiene que poder probarse.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    "Auditoría pasiva" significa que la plataforma lee lo que un navegador leería de
+                    todos modos. En el momento en que necesita una sonda intrusiva, eso va en otra
+                    herramienta, bajo un alcance escrito.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>Qué es: descubrimiento de superficie y atribución</h3>
+
+                    <p>
+                        Entran semillas, salen hosts resueltos, con el fingerprinting del stack y la
+                        evidencia de que un constructor de IA produjo el sitio. Diez adaptadores de
+                        framework están declarados contra un contrato — subfinder, httpx, dnsx,
+                        naabu, nuclei, katana, ffuf, whatweb, Playwright, OWASP ZAP — y el último
+                        commit movió nueve de los diez a funcionar con un pipeline de escaneo.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>Qué es: contratos antes que código</h3>
+
+                    <p>
+                        Un documento OpenAPI se versiona en <em>contracts/</em> en lugar de ser un
+                        artefacto que alguien exporta de un servidor corriendo a la hora de la demo.
+                        Seis definiciones de motor y las interfaces de los detectores existen primero
+                        como formas, así que las partes que aún no están escritas siguen especificadas,
+                        y las que sí lo están se pueden probar contra la promesa.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>Qué NO es esto</h3>
+
+                    <p>
+                        No es un escáner activo, no es un evaluador de vulnerabilidades, y no es un
+                        producto. Sin explotación, sin intentos de bypass de autenticación, sin envío
+                        de formularios, sin fuzzing contra un tercero. Tampoco está terminado: el
+                        motor HTTP que haría las peticiones, la implementación del fingerprinting, la
+                        detección de constructores de IA y el dashboard son todo trabajo abierto.
+                        Llamar a esto una plataforma sería una mentira, y por eso el README del
+                        repositorio dice <em>partial</em> y esta página lo repite.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>Lo que ya es real</h3>
+
+                    <p>
+                        El esqueleto del backend con su configuración y una frontera de trusted-core,
+                        el endpoint de salud, la protección SSRF y sus ocho pruebas, los contratos
+                        versionados, el shell de escritorio Electron, y dos especificaciones
+                        end-to-end de Playwright. Ese es el inventario honesto. Todo lo demás en el
+                        repositorio es estructura esperando una implementación.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="architecture">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ARQUITECTURA</p>
+
+                    <h2>La protección queda entre la API y el socket.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Una sola salida del proceso, y tiene que pasar por una validación que se escribió
+                    antes que el transporte que la usaría.
+                </p>
+
+            </div>
+
+            <div class="card-media card-media--none reveal">
+
+                <svg viewBox="0 0 400 150" role="img" aria-label="Diagrama: una URL no confiable entra al validador SSRF, que fija la IP resuelta y bloquea los rangos privados y de metadatos; la caja del motor HTTP está punteada porque no está construida; los adaptadores y el dashboard también están punteados como pendientes.">
+                    <style>
+                        .bx{fill:none;stroke:#23282c}
+                        .ln{stroke:#5f9dc4;stroke-width:1;fill:none}
+                        .tx{fill:#9aa0a4;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                        .hl{fill:#8cc6e8}
+                        .no{stroke:#b3271e;stroke-width:1;fill:none}
+                        .dash{stroke:#3a4147;stroke-dasharray:4 4;fill:none}
+                        .tt{fill:#626a6f;font:500 9px "JetBrains Mono",monospace;letter-spacing:.08em}
+                    </style>
+                    <rect class="bx" x="6" y="50" width="72" height="50"/>
+                    <text class="tx" x="14" y="68">USER URL</text>
+                    <text class="tx hl" x="14" y="82">untrusted</text>
+                    <text class="tx" x="14" y="94">input</text>
+                    <path class="ln" d="M78 75h18"/>
+                    <rect class="bx" x="96" y="30" width="96" height="90"/>
+                    <text class="tx hl" x="104" y="50">SSRF GUARD</text>
+                    <text class="tx" x="104" y="66">scheme + port</text>
+                    <text class="tx" x="104" y="78">IP / CIDR deny</text>
+                    <text class="tx" x="104" y="90">DNS → all A/AAAA</text>
+                    <text class="tx hl" x="104" y="102">pin, revalidate</text>
+                    <text class="tx" x="104" y="114">stdlib only</text>
+                    <path class="ln" d="M192 60h22"/>
+                    <path class="no" d="M192 100h22"/>
+                    <text class="tx" x="196" y="118">blocked</text>
+                    <rect class="dash" x="214" y="36" width="84" height="48"/>
+                    <text class="tt" x="222" y="56">HTTP ENGINE</text>
+                    <text class="tt" x="222" y="70">NOT BUILT</text>
+                    <path class="ln" d="M298 60h20"/>
+                    <rect class="dash" x="318" y="30" width="76" height="60"/>
+                    <text class="tt" x="326" y="50">FINGERPRINT</text>
+                    <text class="tt" x="326" y="64">AI DETECTOR</text>
+                    <text class="tt" x="326" y="80">POSTURE AUDIT</text>
+                    <path class="ln" d="M356 90v18h-160v14"/>
+                    <rect class="bx" x="150" y="112" width="180" height="30"/>
+                    <text class="tx hl" x="158" y="128">CONTRACTS + TESTS · LIVE TODAY</text>
+                    <text class="tx" x="158" y="140">openapi.json · test_ssrf.py · health</text>
+                </svg>
+
+                <span class="card-flag card-flag--sec">Sólido = existe · punteado = aún no escrito</span>
+
+            </div>
+
+            <p class="rule rule--sec reveal" style="margin-top:2.4rem">Estructura del repositorio</p>
+
+            <pre class="file-tree reveal">
+ai-web-intelligence/
+├── <b>backend/</b>
+│   ├── pyproject.toml
+│   ├── app/
+│   │   ├── api/v1/            router · engines_router · network_router
+│   │   ├── core/              config · <b>trusted_core</b>
+│   │   ├── domain/            entities and the not_executed vocabulary
+│   │   ├── adapters/
+│   │   │   ├── frameworks/    subfinder httpx dnsx naabu nuclei katana
+│   │   │   │                  ffuf whatweb playwright owasp_zap   <i># 10 adapters</i>
+│   │   │   ├── http/          client · <b>ssrf.py</b>            <i># the guard, stdlib only</i>
+│   │   │   └── sources/       framework_contracts
+│   │   ├── engines/
+│   │   │   ├── active/        web_application · web_configuration · apis
+│   │   │   │                  authentication · dynamic_navigation
+│   │   │   │                  known_vulnerabilities              <i># 6 engine definitions</i>
+│   │   │   ├── ai_site_detector/   models, sources, exporters
+│   │   │   └── detectors/          project_attribution
+│   │   └── db.py
+│   └── <b>tests/</b>
+│       ├── unit/              engines baseline · framework adapters ·
+│       │                      projectdiscovery adapters · attribution ·
+│       │                      network monitoring · transport and domains
+│       ├── integration/       test_api
+│       └── <b>security/</b>          <b>test_ssrf.py</b>          <i># the file this case is about</i>
+├── <b>contracts/</b>
+│   ├── openapi/openapi.json   versioned in the repo, not exported at demo time
+│   └── examples/
+├── <b>frontend/</b>                  Node 20, pnpm, Vitest, src/test, src/services/api.test.ts
+├── <b>e2e/</b>                       api.e2e.ts · complete_flow.e2e.ts · playwright.config.ts
+├── <b>desktop/</b>                   Electron shell: main.js · preload.js · build.js
+├── <b>zap/</b>                       vendored ZAP distribution (the binary is not shipped)
+├── docs/architecture/         fase-a · motor-contracts · integration proposal
+├── docs/operations/           environments · roadmap · handoff
+├── scripts/                   framework download, seed filters
+├── SECURITY.md · README.md · .env.example
+└── package.json · pnpm-lock.yaml · package-lock.json
+</pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Qué rechaza realmente la protección</h3>
+
+                <p>
+                    Los esquemas se limitan a http y https; los puertos a 80, 443, 8080 y 8443. La
+                    lista de denegación cubre los rangos detrás de los que viviría un endpoint de
+                    metadatos o un servicio interno: espacio privado y loopback, más los que la gente
+                    olvida — CGNAT <em>100.64.0.0/10</em>, link-local y metadatos de nube
+                    <em>169.254.0.0/16</em>, <em>192.0.0.0/24</em>, espacio de benchmarking
+                    <em>198.18.0.0/15</em>, <em>240.0.0.0/4</em>, metadatos IPv6 de AWS
+                    <em>fd00:ec2::/32</em> y NAT64 <em>64:ff9b::/96</em>. Encima van las reglas de
+                    hostname: las variantes de localhost y los nombres de metadatos se bloquean de
+                    entrada, y los sufijos <em>.localhost</em>, <em>.local</em>, <em>.internal</em>,
+                    <em>.lan</em> y <em>.home.arpa</em> nunca llegan a un resolver.
+                </p>
+
+                <p>
+                    La resolución es la parte que casi todas las implementaciones hacen mal, así que es
+                    la parte con pruebas. Se revisa cada dirección a la que resuelve el nombre, no la
+                    primera; una respuesta mixta — una pública, una privada — se bloquea en lugar de
+                    redondearse hacia abajo; un fallo de DNS se bloquea en lugar de permitirse. El
+                    resultado es un <em>ValidatedTarget</em> congelado que lleva la dirección a fijar,
+                    y el contrato con el transporte está escrito en el docstring del propio módulo:
+                    conectar a la IP devuelta, y revalidar cada redirect, porque si no, el DNS
+                    rebinding pasa de largo por encima de la comprobación.
+                </p>
+
+                <p>
+                    Ocho pruebas cubren exactamente esos comportamientos: IPs literales bloqueadas, una
+                    IP pública permitida, esquemas y puertos inválidos, hostnames y literales internos,
+                    un dominio que resuelve a privado, una resolución mixta, un dominio público permitido,
+                    y un fallo de DNS. No necesitan nada más que pytest, y por eso corren antes del motor.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band--raise band" id="facts">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">HECHOS MEDIDOS</p>
+
+                    <h2>Un inventario con dos columnas: construido, y no.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Los conteos salen del working tree y de lo que el historial del repositorio dice
+                    que se completó. La columna de la derecha es la que mantiene esto honesto.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Archivos fuente</dt>
+                    <dd>214<small>en todo el árbol</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Rastreados, excl. ZAP vendorizado</dt>
+                    <dd>182</dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Directorios de prueba</dt>
+                    <dd>7<small>unit · integration · security · frontend · e2e</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Adaptadores</dt>
+                    <dd>9 / 10<small>según el último commit</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Pruebas SSRF</dt>
+                    <dd>8<small>sin dependencias salvo pytest</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Estado</dt>
+                    <dd>Parcial<small>motor pendiente</small></dd>
+                </div>
+
+            </dl>
+
+            <div class="table-wrap reveal" style="margin-top:1.6rem">
+
+                <table class="matrix">
+
+                    <caption>Construido frente a pendiente · estado del repositorio en el último commit registrado, 2026-10-22</caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Componente</th>
+                            <th scope="col">Estado</th>
+                            <th scope="col">Evidencia que puedes verificar</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <th scope="row">Protección SSRF</th>
+                            <td><span class="sev sev--ok">Construido</span></td>
+                            <td><em>backend/app/adapters/http/ssrf.py</em> — ValidatedTarget congelado, lista de CIDR denegados, comprobaciones sobre todas las respuestas de resolución, contrato de fijar-y-revalidar.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Pruebas SSRF</th>
+                            <td><span class="sev sev--ok">Construido</span></td>
+                            <td><em>backend/tests/security/test_ssrf.py</em> — 8 comportamientos nombrados, ejecutables con nada más que pytest.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Contratos</th>
+                            <td><span class="sev sev--ok">Construido</span></td>
+                            <td><em>contracts/openapi/openapi.json</em> versionado en el árbol; el README dice que se genera desde FastAPI y se versiona aquí.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Endpoint de salud</th>
+                            <td><span class="sev sev--ok">Construido</span></td>
+                            <td>Lo sirve el esqueleto del backend; el archivo de pruebas de integración ejercita la superficie de API que existe.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Adaptadores de framework</th>
+                            <td><span class="sev sev--med">9 de 10</span></td>
+                            <td>Diez módulos de adaptador declarados (de subfinder a owasp_zap); el último commit se titula "9/10 adapters y pipeline de escaneo (sin ZAP binario)".</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Definiciones de motor</th>
+                            <td><span class="sev sev--med">Definidas</span></td>
+                            <td>Seis módulos de motor bajo <em>engines/active/</em> más el router que los monta; una definición no es una implementación.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Motor HTTP</th>
+                            <td><span class="sev sev--high">Sin construir</span></td>
+                            <td>La ruta de peticiones que consumiría la protección. Este es el centro que falta en el proyecto.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Fingerprinting</th>
+                            <td><span class="sev sev--high">Sin construir</span></td>
+                            <td>La detección de stack está especificada en las formas de los motores; la implementación del detector es trabajo abierto.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Detección de constructores de IA</th>
+                            <td><span class="sev sev--high">Sin construir</span></td>
+                            <td>Fuentes, modelos y exportadores existen como andamiaje; ningún clasificador se corrió contra un conjunto de muestras etiquetadas.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Dashboard</th>
+                            <td><span class="sev sev--high">Sin construir</span></td>
+                            <td>Frontend en Node 20 con arnés de Vitest y dos especificaciones de Playwright; la vista de producto está pendiente.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Estado de publicación</th>
+                            <td><span class="sev sev--info">Público, sin mantenimiento desde 2026-10-22</span></td>
+                            <td>La distancia entre esa fecha y hoy es parte del estado, no un detalle que esconder.</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            <p class="footnote reveal" style="margin-top:1.2rem">
+                Requisitos registrados en el README: Python 3.12+, Node 20+, Git. Las reglas del
+                proyecto, en las palabras del propio README: modo pasivo por defecto con pruebas
+                activas fuera del MVP; destinos internos bloqueados por defecto; y ningún resultado
+                inventado — lo que no se ejecutó se marca <em>not_executed</em>.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="method">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">MÉTODO</p>
+
+                    <h2>Correr lo que existe, en el orden en que se escribió.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Tres comandos te llevan de un clone limpio a las partes que son reales. El resto
+                    de los pasos de instalación del README aplica, pero llevan a endpoints que
+                    devuelven andamiaje en lugar de hallazgos.
+                </p>
+
+            </div>
+
+            <pre class="code reveal">
+<span class="cmt"># backend — Python 3.12+</span>
+<span class="key">cd</span> backend
+python -m venv .venv <span class="cmt"># on Windows: .venv\Scripts\activate</span>
+pip install -e ".[dev]"
+
+pytest                                    <span class="cmt"># unit + integration + the security suite</span>
+pytest tests/security/test_ssrf.py -v     <span class="cmt"># the 8 guard behaviours, no network needed</span>
+uvicorn app.main:app --reload             <span class="cmt"># health endpoint and the mounted routers</span>
+
+<span class="cmt"># configuration: copy .env.example to .env; nothing here should be committed</span>
+
+<span class="cmt"># frontend — Node 20, either package manager is present in the tree</span>
+<span class="key">cd</span> frontend
+pnpm install        <span class="cmt"># npm also works; both lockfiles exist, which is its own tidy-up task</span>
+pnpm dev
+pnpm test           <span class="cmt"># Vitest, with src/test as the harness</span>
+
+<span class="cmt"># end-to-end (needs the backend running; Playwright config lives in e2e/)</span>
+npx playwright test --config e2e/playwright.config.ts</pre>
+
+            <pre class="code reveal" style="margin-top:1.2rem">
+<span class="cmt"># illustrative, not yet executable: the intended fetch path, once the engine exists.</span>
+<span class="cmt"># the shape is fixed by ssrf.py's own docstring — pin the returned address and</span>
+<span class="cmt"># revalidate every redirect, or the guard is decorative.</span>
+<span class="cmt">#</span>
+<span class="cmt">#   target = validate_url(user_supplied_url)      # raises SSRFError, returns pinned IP</span>
+<span class="cmt">#   response = client.fetch(target)               # not written</span>
+<span class="cmt">#   finding  = detector.collect_evidence(response) # not written</span></pre>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <p>
+                    La verificación que ofrecería a un entrevistador es corta: corre
+                    <em>pytest tests/security/test_ssrf.py -v</em>, luego borra una línea de la lista
+                    de denegación y córrelo otra vez. Una protección que falla una prueba cuando se
+                    debilita es una protección; un párrafo en un documento de arquitectura no.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band--sec band" id="limits">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">LÍMITES Y RIESGO RESIDUAL</p>
+
+                    <h2>Una protección no es una historia de seguridad terminada.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Escribir la comprobación antes que el transporte elimina una clase de bug. No
+                    elimina las otras, y tres de ellas son estructurales.
+                </p>
+
+            </div>
+
+            <div class="callout callout--warn reveal">
+
+                <h3>La protección hoy no está protegiendo nada</h3>
+
+                <p>
+                    No hay motor HTTP, así que nada llama a <em>validate_url</em> en una ruta viva.
+                    Lógica de seguridad probada pero no conectada a un flujo de datos es mejor que la
+                    alternativa — pero es trabajo preparatorio, no un control en operación. La primera
+                    línea de código que hace útil este proyecto es también la primera que hace que la
+                    protección importe, y ese es el momento en que la revalidación de redirects y la
+                    conexión a la dirección fijada tienen que probarse de punta a punta, no deducirse
+                    de un docstring.
+                </p>
+
+            </div>
+
+            <div class="prose reveal" style="margin-top:1.8rem">
+
+                <h3>Riesgos concretos que ya puedo nombrar</h3>
+
+                <ul>
+
+                    <li>
+                        <strong>La capa de adaptadores es la segunda salida, y todavía no es
+                        problema de la protección.</strong> Diez adaptadores de framework disparan a
+                        herramientas que resuelven nombres, siguen redirects y escriben archivos. La
+                        validación SSRF en un cliente de Python no hace nada cuando a <em>httpx</em> o
+                        <em>katana</em> les entregan la misma URL. La frontera de entrada no confiable
+                        para los argumentos de un subprocess está especificada pero no terminada.
+                    </li>
+
+                    <li>
+                        <strong>Pasivo es un espectro que no he dibujado en código.</strong> Una petición
+                        que descarga una página es pasiva; una que recorre rutas candidatas buscando la
+                        firma de un constructor difícilmente lo sea. Hasta que el detector declare un
+                        presupuesto de peticiones por host y rutas permitidas, "pasivo" es una intención.
+                    </li>
+
+                    <li>
+                        <strong>Atribuir un constructor de IA es una inferencia, no una observación.</strong>
+                        Plantillas compartidas, markup exportado y assets normalizados por CDN hacen de un
+                        fingerprinting una probabilidad. El esquema de salida tiene que separar lo visto de
+                        lo concluido, o el dashboard presentará una suposición como una estadística.
+                    </li>
+
+                    <li>
+                        <strong>El manejo de datos no está especificado a escala.</strong> Reunir un corpus
+                        de sitios vivos y de sus dueños significa datos personales de terceros. Hay un
+                        archivo SQLite en el árbol y ninguna regla de retención documentada para la
+                        evidencia recopilada, y eso hay que responderlo antes de que esto sea algo más
+                        que un build de laboratorio.
+                    </li>
+
+                    <li>
+                        <strong>La higiene del repositorio está incompleta.</strong> Están commiteados
+                        tanto el lockfile de pnpm como el de npm, la distribución de ZAP está vendorizada
+                        en el árbol, y el directorio de trabajo arrastra salida de scratch de experimentos
+                        que no deberían estar cerca de un repositorio público. Esos son errores míos de
+                        limpiar, y listarlos es más barato que dejar que los encuentren.
+                    </li>
+
+                </ul>
+
+                <p>
+                    Nada de esto se ha corrido contra un tercero en producción a escala, así que no hay
+                    cifra de precisión del detector ni cifra de throughput del pipeline. Prefiero
+                    publicar una celda vacía antes que un número que no medí.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band" id="interview">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--sec">ENTREVISTA</p>
+
+                    <h2>Por qué un proyecto a medio terminar está en la página.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Porque la decisión interesante es visible, y las partes incompletas están
+                    etiquetadas. La mayoría de los candidatos puede mostrar cosas terminadas.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q1</span>
+
+                    <h3>"Escribiste la comprobación de seguridad antes que la función. ¿Fue una demora?"</h3>
+
+                    <p>
+                        Me costó alrededor de un día, y cambió lo que la función va a ser. Escribir
+                        <em>validate_url</em> primero forzó a que el contrato del transporte fuera
+                        "conectar a la dirección que ya aprobé", que es la versión del diseño que
+                        sobrevive al DNS rebinding. Si hubiera escrito el motor primero, hoy estaría
+                        parcheando un fetcher que funciona, y los fetchers parcheados son donde viven
+                        los bugs de SSRF.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q2</span>
+
+                    <h3>"¿Cómo probarías que la protección no se puede evadir?"</h3>
+
+                    <p>
+                        Atacando las suposiciones, no la lista. Las pruebas actuales cubren IPs literales,
+                        cada respuesta de resolución, respuestas mixtas, sufijos de nombre, esquemas y
+                        puertos. Lo que no cubren es el transporte: cadenas de redirect, una conexión que
+                        marca a una dirección distinta de la validada, formas literales de IPv6 que el
+                        parser normaliza de forma inesperada, y un resolver que responde distinto dos
+                        veces seguidas. Esas se vuelven pruebas cuando el motor exista, y la respuesta
+                        honesta es que hasta entonces la afirmación más fuerte es "la función pura es
+                        correcta".
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q3</span>
+
+                    <h3>"Diez adaptadores son mucha entrada no confiable. ¿Cómo se contiene eso?"</h3>
+
+                    <p>
+                        Solo argv, sin string de shell, rutas de binario fijas, y una lista permitida de
+                        argumentos por adaptador para que una URL nunca pueda interpretarse como un flag
+                        — la misma lección que aprendí construyendo el parser de objetivos de KITTY y el
+                        gate de alcance de XAMMU. Más allá de eso, una corrida de adaptador necesita el
+                        mismo trato que un contenedor en XAvius: su propia frontera de egress, porque un
+                        subprocess no respeta mi validación de Python. Esa última pieza está diseñada y
+                        no construida, y no voy a fingir lo contrario.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q4</span>
+
+                    <h3>"¿Qué es lo siguiente que construirías aquí?"</h3>
+
+                    <p>
+                        El motor HTTP, con la protección conectada delante y una prueba de seguimiento de
+                        redirects que falle si se quita la revalidación. No el dashboard. Una superficie
+                        de demo delante de una ruta de peticiones sin protección es como este tipo de
+                        proyecto termina siendo una vulnerabilidad en la red de otro.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">Q5</span>
+
+                    <h3>"¿Debería esto estar en un portafolio si todavía no funciona?"</h3>
+
+                    <p>
+                        Solo si se describe como un parcial. El valor para quien lee es el orden de las
+                        decisiones y la especificidad de lo que falta — eso se puede verificar en el
+                        repositorio en unos cinco minutos. Si hubiera mostrado en silencio solo el archivo
+                        de SSRF y lo hubiera llamado plataforma, la primera pregunta técnica lo habría
+                        destejido, y habría perdido la conversación más útil.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">Fuentes primarias</p>
+
+            <div class="toolkit-grid reveal">
+
+                <div class="toolkit-item">
+                    <h4>Repositorio</h4>
+                    <p>Un árbol git local con <em>github.com/Kispatiznui/ai-web-intelligence</em> configurado como su remoto, pero no publicado allí. El bloque de estado del README dice qué existe y qué está pendiente; el historial de commits es la segunda comprobación.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>La protección</h4>
+                    <p>backend/app/adapters/http/ssrf.py y backend/tests/security/test_ssrf.py — léelos juntos, son cortos.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Contratos</h4>
+                    <p>contracts/openapi/openapi.json, más docs/architecture/motor-contracts.md para las formas de los motores.</p>
+                </div>
+
+                <div class="toolkit-item">
+                    <h4>Lo que no se afirma</h4>
+                    <p>Sin cifras de precisión del detector, sin números de throughput, sin corrida en producción de terceros.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label section-label--sec">SIGUIENTE PASO</p>
+
+            <h2>Pregúntame por el orden, no por el roadmap.</h2>
+
+            <p>
+                Voy a correr la suite de seguridad, romper la lista de denegación a propósito y mostrar
+                el fallo. Después podemos discutir si los adaptadores pertenecen a la misma frontera —
+                esa discusión nos sirve más que una diapositiva de funciones planeadas.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item" href="../../security-es.html">
+                    <span class="social-label"><b>Todos los expedientes</b><span>security-es.html — seis casos, una página</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+                <a class="social-item" href="../../index-es.html">
+                    <span class="social-label"><b>Inicio</b><span>Track de juegos y lo demás</span></span>
+                    <span class="arrow">↗</span>
+                </a>
+
+            </div>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button--sec">Escríbeme</a>
+
+                <a href="../../security-es.html" class="button button-secondary">Volver a los expedientes de seguridad</a>
+
+                <a href="./index.html" class="button button-secondary" lang="en">Versión en inglés</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="../../games-es.html">Juegos</a>
+            <a href="../../security-es.html">Seguridad</a>
+            <a href="../../writing-es.html">Artículos</a>
+            <a href="../../about-es.html">Acerca de</a>
+            <a href="../../security.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="../../js/main.js"></script>
+
+</body>
+</html>

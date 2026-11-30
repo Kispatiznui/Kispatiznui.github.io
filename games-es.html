@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Juegos — diseño, sistemas y builds publicadas | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="Portafolio de diseño de juegos de Luis Felipe Martínez: KISPAT: DEAD SPACE, un puzzle de contención por turnos con 923 pruebas unitarias e instaladores de Windows publicados; THE SWARM BELOW, un juego de acción por oleadas vivo en itch.io en siete idiomas; más proyectos en Godot, React Native y creative coding.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Juegos — diseño, sistemas y builds publicadas">
+    <meta property="og:description" content="Dos títulos publicados, un puzzle narrativo en Godot y una app de fiesta móvil. Primero los sistemas, después el pulido.">
+
+    <link rel="alternate" hreflang="es" href="games-es.html">
+    <link rel="alternate" hreflang="en" href="games.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="index-es.html"   class="nav-link">Inicio</a>
+            <a href="games-es.html"    class="nav-link active" aria-current="page">Juegos</a>
+            <a href="security-es.html" class="nav-link nav-link--sec">Seguridad</a>
+            <a href="writing-es.html"  class="nav-link">Artículos</a>
+            <a href="about-es.html"    class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="games.html" lang="en">EN</a>
+                <a href="games-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <section class="page-hero page-hero--game">
+
+        <div class="container">
+
+            <p class="eyebrow">TRACK A · DISEÑO DE JUEGOS</p>
+
+            <h1>
+                Primero los sistemas.
+                <br>
+                <span>Después la sensación.</span>
+            </h1>
+
+            <p class="page-intro">
+                Parto de la restricción que hace interesante la decisión — una fila que colapsa,
+                un timer de oleada, una factura de oxígeno — y construyo hacia afuera hasta que el
+                feedback se lea. Los dos títulos principales salen como builds de Windows con
+                números de versión reales, y los dos están lo bastante instrumentados como para
+                decirte qué mecánica falló en el juego.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--game">2 títulos publicados</span>
+                <span class="chip chip--game">923 pruebas unitarias</span>
+                <span class="chip chip--game">151 casos e2e</span>
+                <span class="chip chip--game">7 idiomas</span>
+                <span class="chip chip--game">JS · three.js · Godot · React Native</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         DEAD SPACE
+    ================================================== -->
+
+    <section class="band" id="dead-space">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Buque insignia · v1.3.2</p>
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--game">KISPAT: DEAD SPACE</p>
+
+                    <h2>
+                        Un puzzle donde esperar
+                        <br>
+                        es una jugada perdedora.
+                    </h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Contención por turnos en un pozo de 10 columnas. Las filas se deslizan, los
+                    huecos se alinean, las infecciones drenan — y el pozo colapsa una fila cada dos
+                    turnos mientras oxígeno, estabilidad y realidad decaen cada uno en su propio
+                    reloj.
+                </p>
+
+            </div>
+
+            <div class="card-grid card-grid--feature">
+
+                <article class="media-card media-card--game reveal">
+
+                    <div class="card-media">
+
+                        <img
+                            src="assets/img/deadspace/03-board-tutorial.jpg"
+                            alt="Tablero en vivo en el turno 4 de 30: una rejilla de módulos sellados con dos brechas rojas, oxígeno al 88 por ciento, panel de estado a la izquierda y tutorial de contención a la derecha."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">Captura real · turno 4 / 30</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">El loop central</p>
+
+                        <h3>Desliza, alinea, sella</h3>
+
+                        <p>
+                            Cada turno mueves un cursor y desplazas una fila. Si alineas en la misma
+                            columna los huecos de tres o más filas consecutivas, esas infecciones
+                            drenan y quedan contenidas. Cada movimiento cuesta una unidad de oxígeno
+                            y un turno de un presupuesto de treinta.
+                        </p>
+
+                        <p>
+                            La tensión no es el puzzle — es el reloj. El pozo colapsa una fila cada
+                            dos turnos, así que la casilla segura en la que estás pensando se
+                            convierte en una casilla perdedora mientras lo piensas.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Rejilla</dt>
+                                <dd>10 cols</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Presupuesto de turnos</dt>
+                                <dd>30</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Colapso</dt>
+                                <dd>2 turnos</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Costo de mover</dt>
+                                <dd>1 O₂</dd>
+                            </div>
+
+                        </dl>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a class="project-link" href="writing/containment-loop-es.html">
+                            <span>Desglose de diseño</span><span>→</span>
+                        </a>
+
+                        <span class="project-status">Build Windows + web</span>
+
+                    </div>
+
+                </article>
+
+                <article class="media-card media-card--game reveal">
+
+                    <div class="card-media">
+
+                        <img
+                            src="assets/img/deadspace/01-title.jpg"
+                            alt="Pantalla de título: el wordmark de KISPAT sobre una rejilla oscura, con el panel de estado del sistema mostrando oxígeno al 100 por ciento y acto uno estándar."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">Título · v1.3.2</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">Divulgación progresiva</p>
+
+                        <h3>Cuatro mecánicas que no recibes en el turno uno</h3>
+
+                        <p>
+                            Eco de Ventana, Marea del Vacío, Brechas del Umbral y Membrana salen
+                            desactivadas por defecto. La campaña las enciende de una en una.
+                        </p>
+
+                        <p>
+                            Eso fue un costo deliberado: los sistemas existen desde el primer commit
+                            y quedan sin usar durante horas de juego. Lo que compra es una curva de
+                            dificultad que nunca le pide al jugador sostener cuatro reglas que
+                            interactúan a la vez.
+                        </p>
+
+                        <div class="technology-list">
+
+                            <span>JavaScript</span>
+                            <span>three.js 0.187</span>
+                            <span>Vite</span>
+                            <span>Electron 39</span>
+                            <span>electron-builder</span>
+                            <span>ESLint 10</span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a class="project-link" href="writing/screen-reader-grid-es.html">
+                            <span>Notas de accesibilidad</span><span>→</span>
+                        </a>
+
+                        <span class="project-status">24 subsistemas</span>
+
+                    </div>
+
+                </article>
+
+            </div>
+
+            <div class="table-wrap reveal" style="margin-top:1.5rem">
+
+                <table class="matrix">
+
+                    <caption>Estado de ingeniería del buque insignia, medido en el árbol de trabajo</caption>
+
+                    <thead>
+                        <tr>
+                            <th scope="col">Dimensión</th>
+                            <th scope="col">Valor</th>
+                            <th scope="col">Por qué importa en una revisión</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        <tr>
+                            <th scope="row">Archivos fuente</th>
+                            <td>172 en 24 subsistemas</td>
+                            <td>Divididos por responsabilidad — <em>ai</em>, <em>campaign</em>, <em>infection</em>, <em>render3d</em>, <em>save</em>, <em>a11y</em>, <em>i18n</em>, <em>tutorial</em>, <em>lore</em> — no por tamaño de archivo.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Pruebas automatizadas</th>
+                            <td>923 pruebas unitarias · 151 casos de Playwright en 19 archivos de spec</td>
+                            <td>Las specs e2e manejan la build real en un navegador, así que un cambio de reglas que rompe el manejo de entrada hace fallar la suite.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Publicaciones</th>
+                            <td>Instaladores 1.1.0 · 1.2.0 · 1.3.0 · 1.3.1 en disco; 1.3.2 es la versión actual y todavía no tiene</td>
+                            <td>Cuatro instaladores NSIS guardados en disco con sus blockmaps — una versión que el jugador me puede citar de vuelta.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Localización</th>
+                            <td>7 idiomas · EN, ES, FR, PT-BR, ZH-Hans, KO, JA</td>
+                            <td>La traducción es un registro con un guardián de canon, no un string esparcido por el código de la UI.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Accesibilidad</th>
+                            <td>Anuncio estructurado del tablero con <em>R</em>, estado vuelto a anunciar al final de cada turno, teclas reasignables, variante de alto contraste</td>
+                            <td>El formato del anuncio es una especificación del modelo de estado — si no se puede leer en voz alta, el estado no está bien definido.</td>
+                        </tr>
+                        <tr>
+                            <th scope="row">Qué falta</th>
+                            <td>Sin repositorio git, sin archivo LICENSE</td>
+                            <td>Es un árbol de trabajo local. Lo digo primero porque tener un build terminado y tener algo publicado no son la misma cosa, y no debo difuminarlas.</td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         THE SWARM BELOW
+    ================================================== -->
+
+    <section class="band--game band" id="swarm-below">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Publicado en itch.io · build anterior</p>
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--game">THE SWARM BELOW</p>
+
+                    <h2>
+                        Oleadas, jefes
+                        <br>
+                        y una barra de habilidades de seis espacios.
+                    </h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Acción en tiempo real en el navegador con una capa WebGL, empaquetada para
+                    Windows, localizada a siete idiomas, diseñada desde matrices CSV y no desde
+                    notas. El mapa de campaña y la tabla de enemigos son archivos de datos que
+                    puedes diffar.
+                </p>
+
+            </div>
+
+            <div class="card-grid reveal">
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/02-3d.jpg" alt="Arena tridimensional: campo azul oscuro con plataformas rectangulares, enemigos con forma de estrella brillando y un nido verde central rodeado por un círculo de puntería; el HUD muestra integridad 56 de 100, energía 100, oleada 10, combo x1 y una barra de habilidades de seis espacios." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Modo de render 3D · oleada 10</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Lectura del combate</p>
+                        <h3>Integridad, energía, eco, memoria</h3>
+                        <p>
+                            Cuatro medidores, seis habilidades en teclas — Call, Thorn, Gravity
+                            Womb, Chorus, The Mouth, Dash — y un multiplicador de combo que decae si
+                            dejas de comprometerte. La pregunta de diseño era cuáles de esas el
+                            jugador puede realmente seguir a la vez; la respuesta moldeó el HUD más
+                            que el arte.
+                        </p>
+                    </div>
+
+                    <div class="card-foot">
+                        <a class="project-link" href="https://kispatiznui.itch.io/the-swarm-below" target="_blank" rel="noopener noreferrer">
+                            <span>Jugar en itch.io</span><span>↗</span>
+                        </a>
+                        <span class="project-status">Web + Windows</span>
+                    </div>
+
+                </article>
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/08-mobile.jpg" alt="Distribución táctil de The Swarm Below mostrando los controles en pantalla dimensionados para un teléfono." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Diseño táctil</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Portabilidad de la entrada</p>
+                        <h3>Las mismas reglas, tamaño pulgar</h3>
+                        <p>
+                            Una ruta de control táctil y una pasada de CSS aparte, para que la build
+                            de navegador funcione en un teléfono sin controlador. No es un port a
+                            móvil — es una superficie de entrada añadida a la misma simulación.
+                        </p>
+                        <div class="technology-list">
+                            <span>Vanilla JS</span>
+                            <span>WebGL</span>
+                            <span>Instalador en Go</span>
+                            <span>Scripts de build en Python</span>
+                        </div>
+                    </div>
+
+                    <div class="card-foot">
+                        <span class="project-status">Repositorio · árbol local, no publicado</span>
+                        <span class="project-status">72 archivos, manifiesto hasheado</span>
+                    </div>
+
+                </article>
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/09-upgrades.jpg" alt="Pantalla de selección de mejoras mostrando las opciones de progresión disponibles entre oleadas." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Ruta de mejoras</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Diseño como datos</p>
+                        <h3>El balance vive en CSV</h3>
+                        <p>
+                            El mapa maestro de campaña y la tabla de enemigos/jefes son archivos CSV
+                            (<em>01-mapa-maestro.csv</em> hasta <em>05-enemigos-bosses.csv</em>).
+                            Ajustar un jefe es editar una fila, y el manifiesto de release hashea los
+                            72 archivos para que una build se pueda verificar byte por byte.
+                        </p>
+                        <p class="card-note">
+                            Estado, con precisión: hay una build anterior publicada en itch.io. El
+                            paquete 1.0 — 683 KB, 73 entradas — está preparado y todavía no subido.
+                        </p>
+                    </div>
+
+                    <div class="card-foot">
+                        <a class="project-link" href="writing/ship-the-installer-es.html">
+                            <span>Notas de empaquetado</span><span>→</span>
+                        </a>
+                        <span class="project-status">branch release-1.0</span>
+                    </div>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+        CAPTURAS REALES
+    ================================================== -->
+
+    <section class="band" id="capturas">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Capturas tomadas del build en ejecución</p>
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label section-label--game">CAPTURAS</p>
+
+                    <h2>
+                        Seis fotogramas,
+                        <br>
+                        directo del build.
+                    </h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Capturadas del build 1.0 local a 1280x720, no renderizadas desde un mockup ni
+                    generadas. Cada una es una pantalla que existe dentro del bucle que entregué: la
+                    fila de idiomas, el estado de jefe, el modo 2D de respaldo, los interruptores de
+                    accesibilidad, la tabla local de mejores corridas y el estado final.
+                </p>
+
+            </div>
+
+            <div class="card-grid reveal">
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/01-menu.jpg" alt="Pantalla de título de The Swarm Below: el logo sobre un campo de estrellas, los botones ENTER y OPTIONS, y una fila LANGUAGE con ENGLISH, ESPAÑOL, FRANÇAIS, PORTUGUÊS, 한국어 y 日本語 sobre el número de build 1.0." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Título · fila de idiomas</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Localización</p>
+                        <h3>Seis idiomas, una tabla de cadenas</h3>
+                        <p>
+                            El selector de idioma vive en la pantalla de título y no en un submenú de
+                            opciones, y las cadenas se leen desde una tabla: cambiar de idioma no
+                            recarga el build.
+                        </p>
+                    </div>
+
+                </article>
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/03-boss.jpg" alt="Estado de jefe en la arena 3D: un jefe rojo en forma de ojo con barra de vida TYRANT sobre las plataformas, la barra de seis habilidades con THE CALL, THORN, GRAVITY WOMB, CHORUS, THE MOUTH y DASH todas en READY, y un HUD que muestra integridad 100 de 100, oleada 37, combo x1." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Jefe · oleada 37</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Lectura del encuentro</p>
+                        <h3>Un jefe que se entiende de un vistazo</h3>
+                        <p>
+                            Barra de jefe con nombre, color de telegrafía y la fila completa de
+                            habilidades visibles al mismo tiempo. El fotograma de oleada tardía es el
+                            caso de estrés: todo lo que el HUD tiene que decir a la vez, en la oleada
+                            37 y con la integridad todavía llena.
+                        </p>
+                    </div>
+
+                </article>
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/04-2d.jpg" alt="La misma arena en modo de renderizado 2D: campo azul plano, plataformas rectangulares, un racimo verde de convergencia alrededor de un núcleo rojo etiquetado CLUSTER, enemigos en forma de estrella y un HUD con integridad 54 de 100, oleada 10, combo x1." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Modo de renderizado 2D</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Ruta de respaldo</p>
+                        <h3>La misma simulación, proyección plana</h3>
+                        <p>
+                            El 2D es un modo de renderizado que se elige en Options, no un segundo
+                            juego: las mismas oleadas, las mismas entidades, la misma puntuación.
+                            Existe para que el bucle sobreviva en hardware donde la capa WebGL es el
+                            cuello de botella.
+                        </p>
+                    </div>
+
+                </article>
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/05-options.jpg" alt="Pantalla de Options con los deslizadores de AUDIO MASTER, NARRATOR y AMBIENCE al 100%, GRAPHICS con QUALITY en MEDIUM entre LOW/MEDIUM/HIGH, RENDERING en 3D entre 3D/2D, un interruptor FULLSCREEN y una fila ACCESSIBILITY con REDUCED MOTION, LESS FLASHES y MUTE sobre BEST RUNS ON THIS DEVICE que dice NO MARKS YET." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Options · accesibilidad</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Accesibilidad</p>
+                        <h3>Tres interruptores, no una promesa</h3>
+                        <p>
+                            Movimiento reducido, menos destellos y silencio son interruptores de primer
+                            nivel en la pantalla de opciones. Son la razón por la que la auditoría de
+                            lector de pantalla de este portafolio está escrita como está: el mismo
+                            argumento aplica a los dos productos.
+                        </p>
+                        <p class="card-note">
+                            La línea "no marks yet" es el estado vacío en un perfil limpio, no un bug.
+                        </p>
+                    </div>
+
+                </article>
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/06-records.jpg" alt="Panel de fin de corrida que dice THE WITNESS FADES con oleada 14, kills 274, echo 140, memory 60, combo máximo x11 y mayor convergencia 9 sobre una puntuación de 14.265, encima de una tabla BEST RUNS ON THIS DEVICE de cinco filas con fecha y un botón TRY AGAIN." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Resumen de corrida</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Puntuación</p>
+                        <h3>Seis contadores, dichos con honestidad</h3>
+                        <p>
+                            La tarjeta de fin de corrida reporta oleada, kills, echo, memory, combo
+                            máximo y mayor convergencia por separado, para que una puntuación se lea
+                            como un conjunto de decisiones y no como un número. La tabla es
+                            almacenamiento local por dispositivo: no hay leaderboard, así que nada de
+                            esto es comparable con la corrida de nadie más.
+                        </p>
+                    </div>
+
+                </article>
+
+                <article class="media-card media-card--game">
+
+                    <div class="card-media">
+                        <img src="assets/img/swarm/07-victory.jpg" alt="Panel de estado final que dice THE DESCENT ENDS con la línea The Witness remains. Whatever waited below has gone still, y reporta kills 940, echo 1.180, memory 460, combo máximo x31 y mayor convergencia 14 sobre una puntuación de 76.000, con un botón CONTINUE." width="1280" height="720" loading="lazy">
+                        <span class="card-flag card-flag--game">Estado final</span>
+                    </div>
+
+                    <div class="card-body">
+                        <p class="card-kicker">Techo de progresión</p>
+                        <h3>El fotograma al que llegas cuando el bucle aguanta</h3>
+                        <p>
+                            Un descenso completado en el mismo perfil local, que es la única forma de
+                            saber si la curva de dificultad termina de verdad. Llegar es la prueba; los
+                            números son míos y se quedan en este dispositivo.
+                        </p>
+                    </div>
+
+                </article>
+
+            </div>
+
+            <p class="footnote reveal" style="margin-top:1.2rem">
+                Las capturas son pantallazos reales del build local, tomados a 1280x720. Las
+                puntuaciones y fechas que se ven adentro son del almacenamiento local de esta máquina:
+                demuestran que el bucle es completable, no que la corrida de alguien más se vea así.
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         OTHER PROJECTS
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Otras builds</p>
+
+            <div class="row-list reveal">
+
+                <article class="row-item" id="ecos">
+
+                    <span class="project-number">03</span>
+
+                    <div>
+
+                        <h3>Ecos del Pueblo</h3>
+                        <p>
+                            Puzzle narrativo 2D de terror psicológico en Godot 4.4: fusionas objetos,
+                            reconstruyes evidencia y sostienes dos testimonios contradictorios en la
+                            cabeza mientras un pueblo fabrica recuerdos defectuosos. Un capítulo
+                            jugable, tres finales.
+                        </p>
+
+                    </div>
+
+                    <div>
+                        <p>
+                            GDScript tipado en todo el proyecto, renderer GL Compatibility,
+                            localización guiada por CSV y cinco servicios autoload
+                            (<em>LocalizationService</em>, <em>AudioService</em>, <em>AppState</em>,
+                            <em>UIRouter</em>, <em>GameFlow</em>). 39 scripts, 11 escenas y su propia
+                            carpeta de pruebas con seis archivos de test en GDScript. Quince documentos
+                            de diseño preceden al código, incluido un spec de contratos de datos y un
+                            plan de publicación.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.7rem">
+                            <span>Godot 4.4</span>
+                            <span>GDScript (tipado)</span>
+                            <span>Localización en CSV</span>
+                        </div>
+                    </div>
+
+                    <div class="row-side">
+                        <span class="chip chip--warn">Sin ejecutar en el editor todavía</span>
+                        <span class="project-status">Local · sin subir</span>
+                        <span class="footnote">es · en · zh_CN</span>
+                    </div>
+
+                </article>
+
+                <article class="row-item" id="katpu">
+
+                    <span class="project-number">04</span>
+
+                    <div>
+
+                        <h3>KATPU — Truth or Shot</h3>
+                        <p>
+                            Juego social de fiesta publicado como app de Android: rondas, moderación,
+                            monetización y una superficie web acompañante en vivo.
+                        </p>
+
+                    </div>
+
+                    <div>
+                        <p>
+                            React Native y Expo en TypeScript sobre Firebase — Firestore, Auth y
+                            Functions v2 — construido con EAS, con Jest y jest-expo en nueve
+                            carpetas de prueba, AdMob y RevenueCat para monetizar y Sentry para
+                            errores. La app web acompañante corre sobre Vite, React 18 y TypeScript
+                            5.7 con strict mode y <em>noUncheckedIndexedAccess</em> activado.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.7rem">
+                            <span>React Native</span>
+                            <span>Expo</span>
+                            <span>TypeScript</span>
+                            <span>Firebase</span>
+                            <span>Jest</span>
+                        </div>
+                    </div>
+
+                    <div class="row-side">
+                        <span class="chip chip--ok">Build de Android</span>
+                        <span class="project-status">Repositorio · árbol local, no publicado</span>
+                    </div>
+
+                </article>
+
+                <article class="row-item" id="altered-states">
+
+                    <span class="project-number">05</span>
+
+                    <div>
+
+                        <h3>Altered States Lab</h3>
+                        <p>
+                            Experimentos de creative coding con audio y visuales en el navegador —
+                            estética de cámara de aislamiento, estudios de fase y de percepción.
+                        </p>
+
+                    </div>
+
+                    <div>
+                        <p>
+                            JavaScript vanilla dividido en <em>core</em>, <em>visual</em>,
+                            <em>perception</em>, <em>audio</em>, <em>experiments</em> y
+                            <em>ui</em>. Treinta y seis archivos fuente, fase uno, sin pruebas todavía
+                            y sin remoto. Es donde pruebo loops de feedback que serían
+                            irresponsables en un juego publicado.
+                        </p>
+
+                        <div class="technology-list" style="margin-top:.7rem">
+                            <span>JavaScript</span>
+                            <span>Web Audio</span>
+                            <span>Canvas / WebGL</span>
+                        </div>
+                    </div>
+
+                    <div class="row-side">
+                        <span class="chip chip--muted">v0.1.0 · fase 1</span>
+                        <span class="project-status">Experimental</span>
+                    </div>
+
+                </article>
+
+                <article class="row-item" id="lineage">
+
+                    <span class="project-number">06</span>
+
+                    <div>
+
+                        <h3>Iteraciones anteriores</h3>
+                        <p>
+                            Los prototipos de los que salieron los títulos principales, guardados
+                            porque el historial de versiones es el argumento.
+                        </p>
+
+                    </div>
+
+                    <div>
+                        <p>
+                            <em>Tetris / DEAD SPACE</em> — 120 archivos fuente sobre Electron 39 y
+                            Vite, con una build web publicada en GitHub Pages desde el árbol anterior
+                            <em>tetris-rush</em>; la matriz de diseño y los documentos de concepto de
+                            aquel siguen existiendo por separado. <em>The Swarm Below Alpha 1.2</em> —
+                            el commit previo al rebrand de 1.0, más tres laboratorios laterales de
+                            audio que se convirtieron en el pipeline procedural del juego publicado.
+                        </p>
+                    </div>
+
+                    <div class="row-side">
+                        <span class="chip chip--muted">Superado</span>
+                        <a class="project-link" href="https://github.com/Kispatiznui/TETRIS-DEADSPACE" target="_blank" rel="noopener noreferrer">
+                            <span>Historial de la build web</span><span>↗</span>
+                        </a>
+                    </div>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         HOW I DESIGN
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label">CÓMO DISEÑO</p>
+
+                    <h2>Cuatro hábitos que aparecen en cada build.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    No es un manifiesto — son las cosas que hago de verdad, y de cada una me puedes
+                    pedir que las demuestre en una rama en vivo.
+                </p>
+
+            </div>
+
+            <div class="capabilities-grid reveal">
+
+                <article class="capability-item">
+
+                    <span class="capability-number">01</span>
+
+                    <h3>Restricción antes que contenido</h3>
+
+                    <p>
+                        Una fila que colapsa cada dos turnos, un presupuesto de treinta turnos, un
+                        oxígeno por movimiento. Busco la restricción que hace que todas las demás
+                        decisiones cuesten algo, y después relleno con mecánicas que negocian contra
+                        ella.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">02</span>
+
+                    <h3>Balance como datos, no como memoria</h3>
+
+                    <p>
+                        Mapas de campaña, tablas de enemigos y localización viven en CSV y registros.
+                        Los números se diffan y se revisan; una sesión de ajuste no debería exigir
+                        leer código del juego.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">03</span>
+
+                    <h3>El feedback es una especificación</h3>
+
+                    <p>
+                        Si el jugador no puede decir por qué perdió el turno, el modelo de estado
+                        está mal especificado. El anuncio del lector de pantalla y el aviso de
+                        partículas son el mismo requisito probado de dos formas.
+                    </p>
+
+                </article>
+
+                <article class="capability-item">
+
+                    <span class="capability-number">04</span>
+
+                    <h3>Publicar y después recortar</h3>
+
+                    <p>
+                        Instaladores con números de versión reales, un manifiesto de hashes y una
+                        lista escrita de huecos de diseño para el próximo patch. Una build que existe
+                        le gana a una feature que está planeada.
+                    </p>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         DESIGN WRITING
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Escritos de diseño</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+                            <span class="chip chip--game">Post-mortem</span>
+                            <span class="chip chip--muted">DEAD SPACE</span>
+                        </div>
+
+                        <h3><a href="writing/containment-loop-es.html">Diseñar un reloj de turnos que castiga quedarse quieto</a></h3>
+
+                        <p>
+                            Qué le hizo a la economía de oxígeno el colapso cada dos turnos, y las
+                            tres mecánicas que corté porque hacían que esperar saliera gratis.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+                        <dt>Lectura</dt><dd>9 min</dd>
+                        <dt>Publicado</dt><dd>Noviembre 2026</dd>
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+                            <span class="chip chip--game">Accesibilidad</span>
+                            <span class="chip chip--muted">Sistemas</span>
+                        </div>
+
+                        <h3><a href="writing/screen-reader-grid-es.html">Leerle un tablero de 10 columnas a un lector de pantalla</a></h3>
+
+                        <p>
+                            Por qué el volcado verbal del estado es la forma más barata de saber si tu
+                            estado de juego está realmente bien definido.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+                        <dt>Lectura</dt><dd>8 min</dd>
+                        <dt>Publicado</dt><dd>Noviembre 2026</dd>
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+                            <span class="chip chip--game">Ingeniería</span>
+                            <span class="chip chip--muted">Publicación</span>
+                        </div>
+
+                        <h3><a href="writing/ship-the-installer-es.html">Publicar un juego de navegador como instalador de Windows</a></h3>
+
+                        <p>
+                            Electron, NSIS, un instalador en Go, siete idiomas y un manifiesto de
+                            hashes — la última milla poco glamorosa, con las limitaciones honestas
+                            nombradas.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+                        <dt>Lectura</dt><dd>10 min</dd>
+                        <dt>Publicado</dt><dd>Noviembre 2026</dd>
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label">JUEGA</p>
+
+            <h2>
+                La revisión más rápida
+                <br>
+                es la build misma.
+            </h2>
+
+            <p>
+                The Swarm Below se puede jugar en el navegador en itch.io. DEAD SPACE corre desde una
+                build local de Windows — si quieres probarla, pregunta y te mando el instalador y un
+                onboarding de cinco minutos, porque el tutorial es la parte de la que más quiero
+                feedback.
+            </p>
+
+            <div class="button-row">
+
+                <a href="https://kispatiznui.itch.io/the-swarm-below" class="button button-primary" target="_blank" rel="noopener noreferrer">Jugar en itch.io</a>
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-secondary">Pedir la build de DEAD SPACE</a>
+
+                <a href="security-es.html" class="button button-secondary">Pista de seguridad</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="games-es.html">Juegos</a>
+            <a href="security-es.html">Seguridad</a>
+            <a href="writing-es.html">Artículos</a>
+            <a href="about-es.html">Acerca de</a>
+            <a href="games.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="js/main.js"></script>
+
+</body>
+</html>

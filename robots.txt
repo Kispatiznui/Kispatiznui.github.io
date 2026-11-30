@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kispatiznui.github.io/sitemap.xml

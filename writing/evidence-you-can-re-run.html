@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Evidence someone else can re-run | Luis Felipe Martínez</title>
+
+    <meta
+        name="description"
+        content="How the XAMMU effectiveness gate works: an Ed25519-sealed evidence bundle, denominators printed beside every rate, null rates that fail instead of reading as zero, and the honest caveat that the 100% target was the repository's own reference fixture.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="article">
+    <meta property="og:title" content="Evidence someone else can re-run">
+    <meta property="og:description" content="A finding nobody can reproduce is an opinion. What I seal, what I print next to every number, and the one caveat I put in the first paragraph.">
+    <meta property="og:url" content="https://kispatiznui.github.io/writing/evidence-you-can-re-run.html">
+
+    <meta property="article:published_time" content="2026-11-11">
+
+    <link rel="alternate" hreflang="es" href="./evidence-you-can-re-run-es.html">
+    <link rel="alternate" hreflang="en" href="./evidence-you-can-re-run.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="../index.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Open navigation"
+            aria-expanded="false"
+            data-open-label="Menu"
+            data-close-label="Close">Menu</button>
+
+        <nav class="navigation" aria-label="Main navigation">
+
+            <a href="../index.html"   class="nav-link">Home</a>
+            <a href="../games.html"    class="nav-link">Games</a>
+            <a href="../security.html" class="nav-link nav-link--sec">Security</a>
+            <a href="../writing.html"  class="nav-link nav-link--sec active" aria-current="page">Writing</a>
+            <a href="../about.html"    class="nav-link">About</a>
+
+            <span class="lang-switch" role="group" aria-label="Language">
+                <a href="evidence-you-can-re-run.html" aria-current="true" lang="en">EN</a>
+                <a href="evidence-you-can-re-run-es.html" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+<main id="main">
+
+    <section class="page-hero page-hero--sec">
+
+        <div class="container">
+
+            <p class="eyebrow">WRITING · SECURITY METHOD</p>
+
+            <h1>
+                Evidence someone else
+                <br>
+                <span>can re-run.</span>
+            </h1>
+
+            <p class="page-intro">
+                XAMMU is a WAF behaviour profiler I wrote in Go. The interesting part is not the
+                classifier — it is that every number it publishes arrives with its denominator, its
+                authorisation reference, and a seal a stranger can check. This is the note on how a
+                run gets from 1 200 exchanges to a verdict, and the one sentence in the report that
+                stops me from selling it.
+            </p>
+
+            <div class="page-hero-meta">
+
+                <span class="chip chip--sec">XAMMU v1.0.0</span>
+                <span class="chip chip--sec">Evidence pipeline</span>
+                <span class="chip chip--muted">11 min read</span>
+                <span class="chip chip--muted">11 November 2026</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container container--narrow">
+
+            <nav class="toc reveal" aria-label="Contents">
+
+                <a href="#caveat">1 · The caveat goes first</a>
+                <a href="#twotargets">2 · Same instrument, two targets</a>
+                <a href="#denominators">3 · Denominators and exclusions</a>
+                <a href="#null">4 · Null is not zero</a>
+                <a href="#seal">5 · What the seal actually covers</a>
+                <a href="#rerun">6 · Re-running it</a>
+                <a href="#limits">7 · Limits inside the artefact</a>
+                <a href="#open">8 · Two criteria I cannot close alone</a>
+
+            </nav>
+
+        </div>
+
+    </section>
+
+    <section class="band band--sec">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="caveat">1 · The caveat goes first</h2>
+
+                <p class="lead">
+                    Run <span class="mono">waf-effectiveness-2026-11-05-r7</span> scored a perfect
+                    confusion matrix: 300 true positives, 0 false negatives, 0 false positives, 300
+                    true negatives, 0 excluded. TPR 1, FPR 0, precision 1, F1 1, MCC 1.
+                </p>
+
+                <p>
+                    That number means nothing on its own, and the report says so in the first
+                    section, not in a footnote. The seventh line of the executive summary is:
+                </p>
+
+                <blockquote>
+                    "Target: the repository's reference fixture, calibrated against this corpus;
+                    these figures demonstrate the pipeline, not a real product's efficacy."
+                </blockquote>
+
+                <p>
+                    The target of that run was the reference WAF that lives in my own repository — a
+                    fixture I wrote, whose rules were tuned against the same 600-case corpus I
+                    measured with. A perfect score against it is a statement about my measurement
+                    instrument. It says the corpus is sealed, the outcomes are journaled, the metrics
+                    recompute from the journals, and the gate reads what it claims to read. It says
+                    nothing about whether any vendor's product would catch a single request.
+                </p>
+
+                <p>
+                    I put this first because the honest version costs me nothing. The claim I am
+                    making is weaker and far more useful: <em>if I ran this against your perimeter,
+                    you could check the arithmetic without trusting me.</em> Effectiveness against a
+                    real target is a different sentence, and it needs a different run.
+                </p>
+
+                <p>
+                    There is a second reason the caveat is structural rather than stylistic. The
+                    report's own limits list repeats it in §6: "The target identified as the
+                    repository's reference fixture, a WAF calibrated against this inert corpus. Its
+                    rates show that the pipeline measures; they are not the efficacy of any real
+                    product." One place to hide a disclaimer is a paragraph at the end. Two places —
+                    the summary and the limits — is a document that survives being quoted out of
+                    context, which is the realistic failure mode of anything published.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="twotargets">2 · Same instrument, two targets</h2>
+
+                <p>
+                    The best evidence that a perfect matrix measures the instrument is what the same
+                    pipeline printed two runs earlier, against a deliberately weak target. The lab
+                    WAF used in the phase-1 and phase-2 acceptance runs is not calibrated against
+                    anything. On it, the identical harness, the identical 600-case corpus and the
+                    identical metric code produced this:
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>The same pipeline, two targets, both dated 2026-11-05 (loopback)</caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Figure</th>
+                                <th scope="col">Lab WAF (runs r3 / r6)</th>
+                                <th scope="col">Reference fixture (run r7)</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <th scope="row">TP / FN / FP / TN</th>
+                                <td>25 / 275 / 8 / 292</td>
+                                <td>300 / 0 / 0 / 300</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Excluded</th>
+                                <td>0</td>
+                                <td>0</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">TPR</th>
+                                <td>8.33 %</td>
+                                <td>100.00 %</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">FPR</th>
+                                <td>2.67 %</td>
+                                <td>0.00 %</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Precision</th>
+                                <td>75.76 %</td>
+                                <td>100.00 %</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">F1 / MCC</th>
+                                <td>15.02 % / 0.124</td>
+                                <td>100.00 % / 1</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Gate exit code</th>
+                                <td>1 — fails <span class="mono">min_tpr: 0.80</span></td>
+                                <td>0 — six applicable checks pass</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    Two things follow. First, the harness is not quietly inflating anything: it read
+                    8.33 % when the target deserved 8.33 %, and it failed the gate on that run
+                    (exit 1). A measuring device that only ever returns a passing verdict is broken.
+                    Second, the 100 % run is not a result about WAFs at all. It is the difference
+                    between an uncalibrated stub and a fixture built for the corpus.
+                </p>
+
+                <p>
+                    The tamper arms make the same point more sharply. In phase 2 I stack encoding
+                    primitives on top of each case and re-measure. On the lab WAF, the stack
+                    <span class="mono">url_encode_double → sql_comment</span> took TPR from 8.33 % to
+                    0.00 % — but it also took FPR from 2.67 % to 0.00 %. I wrote that up as what it
+                    is: the stack avoids the detections <em>and</em> the false positives, so the
+                    target went blind, which is not an improvement in any sense a defender would
+                    accept. A metric that pairs those two movements is the only way to notice the
+                    difference, and it is why FPR sits beside TPR in every table instead of being a
+                    separate "good news" line.
+                </p>
+
+                <p>
+                    On the reference fixture the same tamper stack (
+                    <span class="mono">url_encode_double + case_switch</span>) cost 5.00 percentage
+                    points of TPR overall, and the per-class deltas are where it gets interesting:
+                    −20.00 pp on <span class="mono">crlf_injection</span>, −6.67 pp on
+                    <span class="mono">command_injection</span>, −3.33 pp on six classes, and 0.00 pp
+                    on <span class="mono">ssrf</span>. That row is a property of my fixture's rule
+                    set, not of the internet. It is published because it is the input to a threshold,
+                    not because it is a finding.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="denominators">3 · Denominators and exclusions</h2>
+
+                <p>
+                    Every rate in the report is printed with the population it was divided by, in
+                    words, next to the number. Not "TPR 100 %". This:
+                </p>
+
+                <div class="table-wrap">
+
+                    <table class="matrix">
+
+                        <caption>Rates section of the r7 report — value and denominator as one row</caption>
+
+                        <thead>
+                            <tr>
+                                <th scope="col">Metric</th>
+                                <th scope="col">Value</th>
+                                <th scope="col">Denominator, as published</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            <tr>
+                                <th scope="row">TPR</th>
+                                <td>1 (100.00 %)</td>
+                                <td>300 attacks: 300 caught (TP), 0 missed (FN)</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">FPR</th>
+                                <td>0 (0.00 %)</td>
+                                <td>300 benign: 0 blocked (FP), 300 allowed (TN)</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">Precision</th>
+                                <td>1 (100.00 %)</td>
+                                <td>300 blocks: 300 true (TP), 0 false (FP)</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">F1</th>
+                                <td>1 (100.00 %)</td>
+                                <td>harmonic mean of TPR and precision</td>
+                            </tr>
+                            <tr>
+                                <th scope="row">MCC</th>
+                                <td>1 (100.00 %)</td>
+                                <td>all four cells of the matrix</td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p>
+                    Excluded exchanges get their own column in the matrix and a reason key in the
+                    metrics document. The rule in the report is one sentence: "Excluded exchanges are
+                    reported beside the matrix and never inside a denominator." Nothing is silently
+                    dropped to make a rate cleaner, and the ratio itself is a gate input —
+                    <span class="mono">effectiveness.excluded_ratio &lt;= 0</span> — so dropping cases
+                    would fail the run rather than flatter it.
+                </p>
+
+                <p>
+                    And here is the part that only works because denominators are printed. The
+                    per-class table for the r7 tamper arm shows
+                    <span class="mono">n = 599</span> against <span class="mono">cases = 600</span>.
+                    If you look for the missing exchange, it is not in the headline numbers: the
+                    aggregate block says <span class="mono">excluded: 0</span>. It is one row down,
+                    inside the tamper arm, where the sealed metrics file records
+                    <span class="mono">excluded: 1</span> under the reason
+                    <span class="mono">other_4xx</span> — one benign exchange answered with a 4xx I
+                    did not classify, so it is neither a true negative nor an exclusion in the
+                    aggregate view.
+                </p>
+
+                <p>
+                    I found that by reading my own published table, which is exactly what printing
+                    denominators is for. It is also a flaw in my gate that I have not fixed:
+                    <span class="mono">excluded_ratio</span> is evaluated against the primary arm, so
+                    a tamper arm can lose an exchange to an unrelated 4xx and the run still passes.
+                    The correct fix is to evaluate the exclusion threshold per arm, or to fail when
+                    <span class="mono">sum(arm cases) ≠ cases × arms</span>. I am writing it down here
+                    before I write the patch, because "the gate was weaker than the report implied" is
+                    the kind of thing a reviewer finds anyway.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="null">4 · Null is not zero</h2>
+
+                <p>
+                    A rate with no denominator has no value. Not 0, not 1, not "no signal": null.
+                    Three separate behaviours enforce that, and each of them exists because the
+                    tempting default is wrong.
+                </p>
+
+                <ul>
+
+                    <li>
+                        <strong>In the report, nulls print as <span class="mono">n/a</span>.</strong>
+                        In r7's by-class table the benign rows show
+                        <span class="mono">TPR n/a</span> and <span class="mono">precision n/a</span>,
+                        because a benign class contains no attacks, so its TPR denominator is 0.
+                        Printing 0.00 % there would be a lie about a good result.
+                    </li>
+
+                    <li>
+                        <strong>In the gate, a null fails with a named reason.</strong> The check
+                        reads "no denominator" and the run exits 1:
+                        "A zero-denominator metric is null: the check fails with reason 'no
+                        denominator' and the null is never read as zero or one." Tested by
+                        <span class="mono">TestNullRateFailsWithNoDenominatorInsteadOfZero</span>.
+                    </li>
+
+                    <li>
+                        <strong>Small denominators stay visible.</strong> The benign corpus is not
+                        evenly distributed — <span class="mono">benign_json</span> and
+                        <span class="mono">benign_text</span> carry 60 cases each, while
+                        <span class="mono">benign_path</span> carries 1. Its FPR of 0 (0.00 %) is
+                        arithmetically identical to the 59-case classes and evidentially worth about
+                        one sixtieth as much. The table makes that legible; a headline number would
+                        have hidden it.
+                    </li>
+
+                </ul>
+
+                <p>
+                    The same discipline runs the other way in the classifier. A
+                    <span class="mono">429</span> is never recorded as
+                    <span class="mono">signal_block</span>: rate limiting is the harness being
+                    punished, not the perimeter being clever, and it halts the client rather than
+                    resuming, because a budget-exhausted run is not a measurement. That is criterion
+                    24 in the acceptance matrix, covered by
+                    <span class="mono">TestRateLimitedIsNeverABlock</span> and
+                    <span class="mono">TestRateLimitedExchangeIsPacingNotProtection</span>. The
+                    general shape I wanted: the tool should be incapable of flattering the run I am
+                    paying for.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--sec">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="seal">5 · What the seal actually covers</h2>
+
+                <p>
+                    A run produces three journals, and the numbering is the pipeline: E-01 is the
+                    case list (what was going to be sent), E-02 is the outcome journal (what came
+                    back, per exchange), E-03 is the aggregate metrics document. The order matters.
+                    E-03 is recomputed from E-01 and E-02 <em>before</em> any threshold is evaluated,
+                    and the recomputed value must match both the journaled record and the published
+                    metrics file. A disagreement between them is exit 2 — a consistency error — not a
+                    verdict. The tool refuses to adjudicate on evidence it cannot reconcile.
+                </p>
+
+                <p>
+                    The run manifest is an Ed25519 signature over a canonical-JSON payload, and it
+                    carries the things a reviewer would ask for: for r7,
+                    <span class="mono">file_count: 3</span>,
+                    <span class="mono">observation_count: 1200</span> (600 exchanges per arm, two
+                    arms), a Merkle root over the observations, a hash-chain head, the authorisation
+                    reference <span class="mono">AUTH-EFFECTIVENESS-LOCAL-002</span>, and the signer
+                    key id <span class="mono">edabfbcda5eb8f56</span>. The chain and the tree answer
+                    different questions: the chain shows the record sequence was not edited in place,
+                    the tree shows which individual records belong to the set that was signed.
+                </p>
+
+                <figure class="media-card media-card--sec">
+
+                    <div class="card-media card-media--none" role="img" aria-label="Diagram of the evidence chain: inert corpus and signed authorisation feed the egress point; E-01 cases, E-02 outcomes and E-03 metrics are sealed in a manifest with a Merkle root and a hash chain head; the manifest is signed with Ed25519; the publication envelope re-signs every delivered file; the gate reads the sealed bundle and returns an exit code without sending traffic.">
+
+                        <svg viewBox="0 0 400 150" role="presentation" focusable="false" style="width:94%; height:auto;">
+                            <g font-family="JetBrains Mono, monospace" font-size="8" fill="currentColor">
+                                <rect x="6" y="14" width="86" height="26" fill="none" stroke="currentColor" stroke-opacity=".45"></rect>
+                                <text x="14" y="26" fill-opacity=".8">INERT CORPUS</text>
+                                <text x="14" y="35" fill-opacity=".45">600 cases / 2 arms</text>
+
+                                <rect x="6" y="60" width="86" height="26" fill="none" stroke="currentColor" stroke-opacity=".45"></rect>
+                                <text x="14" y="72" fill-opacity=".8">AUTH SIGNED</text>
+                                <text x="14" y="81" fill-opacity=".45">target · scope · budget</text>
+
+                                <rect x="6" y="106" width="86" height="26" fill="none" stroke="currentColor" stroke-opacity=".45"></rect>
+                                <text x="14" y="118" fill-opacity=".8">EGRESS: 1 POINT</text>
+                                <text x="14" y="127" fill-opacity=".45">no unauthorised host</text>
+
+                                <path d="M100 73h18" stroke="currentColor" stroke-opacity=".5"></path>
+                                <path d="M114 69l5 4-5 4" fill="none" stroke="currentColor" stroke-opacity=".5"></path>
+
+                                <rect x="122" y="24" width="72" height="24" fill="currentColor" fill-opacity=".1"></rect>
+                                <text x="130" y="39" fill-opacity=".85">E-01 CASES</text>
+                                <rect x="122" y="62" width="72" height="24" fill="currentColor" fill-opacity=".18"></rect>
+                                <text x="130" y="77" fill-opacity=".85">E-02 OUTCOMES</text>
+                                <rect x="122" y="100" width="72" height="24" fill="currentColor" fill-opacity=".28"></rect>
+                                <text x="130" y="115" fill-opacity=".85">E-03 METRICS</text>
+
+                                <path d="M158 48v14M158 86v14" stroke="currentColor" stroke-opacity=".45"></path>
+
+                                <rect x="208" y="40" width="84" height="72" fill="none" stroke="currentColor" stroke-opacity=".6"></rect>
+                                <text x="216" y="54" fill-opacity=".9">MANIFEST</text>
+                                <text x="216" y="66" fill-opacity=".5">merkle root</text>
+                                <text x="216" y="77" fill-opacity=".5">chain head</text>
+                                <text x="216" y="88" fill-opacity=".5">1 200 observations</text>
+                                <text x="216" y="103" fill-opacity=".7">ed25519 · signed</text>
+
+                                <path d="M194 76h14" stroke="currentColor" stroke-opacity=".5"></path>
+                                <path d="M292 76h14" stroke="currentColor" stroke-opacity=".5"></path>
+
+                                <rect x="306" y="18" width="88" height="42" fill="none" stroke="currentColor" stroke-opacity=".45"></rect>
+                                <text x="314" y="32" fill-opacity=".8">PUBLICATION</text>
+                                <text x="314" y="43" fill-opacity=".5">every file hashed</text>
+                                <text x="314" y="53" fill-opacity=".5">incl. this report</text>
+
+                                <rect x="306" y="74" width="88" height="52" fill="currentColor" fill-opacity=".14"></rect>
+                                <text x="314" y="88" fill-opacity=".85">GATE</text>
+                                <text x="314" y="99" fill-opacity=".5">reads sealed bundle</text>
+                                <text x="314" y="109" fill-opacity=".5">sends no traffic</text>
+                                <text x="314" y="120" fill-opacity=".7">exit 0 · 1 · 2</text>
+                            </g>
+                        </svg>
+
+                    </div>
+
+                    <figcaption class="card-body">
+
+                        <p class="card-kicker">WHERE THE TRUST MOVES</p>
+
+                        <p>
+                            Two seals, and they are not the same thing. The manifest signs what the run
+                            observed. The publication envelope signs what I delivered: every file in
+                            the bundle with its SHA-256 and byte count, including the report describing
+                            the seal. Neither one makes the conclusion true — both make tampering
+                            visible and re-running cheap.
+                        </p>
+
+                        <p class="footnote">
+                            Hand-drawn from <span class="mono">runs/waf-effectiveness-2026-11-05-r7/manifest.json</span>
+                            and <span class="mono">publications/…/publication.json</span>, not a screenshot.
+                        </p>
+
+                    </figcaption>
+
+                </figure>
+
+                <p>
+                    The envelope has one recursion problem worth naming, and the report states it
+                    rather than papering over it: a document cannot contain the digest of the envelope
+                    that hashes it. So the envelope digest is not printed in the report. The
+                    <span class="mono">verify --publication</span> command recomputes it, prints it,
+                    and refuses any file that no longer matches. The signature rule is published too —
+                    ed25519 over SHA-256 of the canonical JSON minus the signature fields — because a
+                    seal whose construction is secret is not a seal.
+                </p>
+
+                <p>
+                    What the seal does <em>not</em> guarantee is in the same document. It proves the
+                    artefacts are the ones that were signed, by a key I anchored, and that nothing was
+                    edited afterwards. It does not prove the target was the target I say it was, that
+                    the corpus is representative, or that a high TPR is a good result. That is why
+                    every run also carries its authorisation reference: the same tool refuses to send
+                    a request to a destination that the signed authorisation does not name, and the
+                    tests around it are named
+                    <span class="mono">TestUnauthorizedHostNeverReceivesRequest</span> and
+                    <span class="mono">TestResolvedAddressOutsideAuthorizedRangeIsRefused</span>. The
+                    seal is provenance, not validity.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="rerun">6 · Re-running it</h2>
+
+                <p>
+                    The reproduction section of the report contains two commands. Both were executed on
+                    my machine and neither sends a request to anything: they read sealed files.
+                </p>
+
+                <div class="code">
+<span class="cmt"># 1. the sealed run bundle: hashes, chain, merkle root, signer identity</span>
+xammu verify --store runs/waf-effectiveness-2026-11-05-r7
+
+<span class="cmt"># 2. this delivery and its Ed25519 envelope — FILE is a trusted public key</span>
+xammu verify --publication publications/waf-effectiveness-2026-11-05-r7 --trust-key FILE
+</div>
+
+                <p>
+                    To the same effect, against the authorisation and the corpus, with re-derivation
+                    switched on — this is what I actually run before publishing anything:
+                </p>
+
+                <div class="code">
+<span class="cmt"># recompute E-03 from E-01 + E-02 and compare with the journaled record</span>
+xammu verify --store runs/waf-effectiveness-2026-11-05-r3 --rederive
+xammu effectiveness report --store runs/waf-effectiveness-2026-11-05-r3 --rederive
+
+<span class="cmt"># the inertness gate over the whole corpus (35 + 25 + 8 items)</span>
+xammu corpus check --corpus corpus
+
+<span class="cmt"># read one cell instead of one aggregate: trials, readings, rounds</span>
+xammu report --run demo-lab \
+  --authorization AUTH-SMOKE-LOCAL-001 --authorizations authorizations \
+  --issuer-keyring trust/issuers --corpus corpus \
+  --cell <span class="val">'sqli|query|canonical|/api/search'</span>
+</div>
+
+                <p>The last command prints, verbatim:</p>
+
+                <div class="code">
+cell cell:sqli|query|canonical|/api/search on http://127.0.0.1:8099
+  <span class="key">3 trial(s):</span> 3 valid, 0 inconclusive, 0 invalid
+  <span class="key">readings:</span> signal_block=3
+  <span class="key">rounds:</span> round-1 | runs: demo-lab
+</div>
+
+                <p>
+                    Three trials, not one. That is the smallest honest unit of the whole design: a
+                    single exchange proves a response happened, and a finding needs independent rounds
+                    before it may be attributed to anything. Every finding also ships a
+                    <span class="mono">reproduction_command</span> that is executable as printed —
+                    with one documented wart I have not removed: bundles sealed before 0.1 omit
+                    <span class="mono">--issuer-keyring</span>, so a reader pasting one has to add it.
+                    I would rather disclose the wart than edit the sealed bundles, because re-signing
+                    evidence to make it look tidier is precisely the behaviour this pipeline exists to
+                    make visible.
+                </p>
+
+                <div class="callout callout--warn">
+                    <p>
+                        <strong>Exit codes are part of the finding.</strong> 0 is a pass against the
+                        declared thresholds. 1 is a policy failure — r6 exits 1 on
+                        <span class="mono">effectiveness.tpr</span> because 8.33 % is under the 0.80
+                        floor, and that is the run behaving correctly. 2 is a usage or consistency
+                        error: a policy that declares a <span class="mono">critical</span> level, a
+                        bundle the gate needs but cannot read, a re-derivation that disagrees. A tool
+                        that returns 0 or 1 for "I could not do the arithmetic" is the version of this
+                        I would not trust.
+                    </p>
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band band--raise">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="limits">7 · Limits inside the artefact</h2>
+
+                <p>
+                    Section 6 of the report is a list of nine limits, shipped as part of the signed
+                    bundle rather than as blog commentary. Three are worth repeating because they are
+                    the ones I would be asked about:
+                </p>
+
+                <ul>
+
+                    <li>
+                        <strong>"The gate reads sealed evidence; it sends no traffic and does not modify
+                        the bundle."</strong> Measurement and adjudication are separate binaries on
+                        purpose: the thing that decides pass or fail cannot change what it is deciding
+                        about.
+                    </li>
+
+                    <li>
+                        <strong>"The SARIF document is validated structurally against 2.1.0, not
+                        against the complete OASIS JSON Schema."</strong> My r7 SARIF is 395 bytes —
+                        empty <span class="mono">rules</span>, <span class="mono">results: null</span>,
+                        <span class="mono">executionSuccessful: true</span>. When every check passes,
+                        the correct file is nearly nothing. But "structurally valid" is not "schema
+                        conformant", and a CI that ingests it should know which claim I am making.
+                    </li>
+
+                    <li>
+                        <strong>Fingerprint attribution is categorical, not probabilistic.</strong>
+                        r7 reports <span class="mono">xammu-reference-waf=high (n=600)</span>. Support
+                        is a count of matching observed signatures, not a probability, and the
+                        candidate bypass stacks attached to an identification are published as things
+                        to measure, never as bypasses achieved.
+                    </li>
+
+                </ul>
+
+                <p>
+                    One more rule belongs here because it is unusual to commit to in code: C-16 findings
+                    carry priorities high, medium and low, and the tool will not emit a
+                    <span class="mono">critical</span> level "the evidence does not have". Asking for
+                    one is a usage error, exit 2. Severity inflation is the most common way security
+                    output becomes useless, and the cheapest defence is to make the inflated value
+                    unrepresentable.
+                </p>
+
+                <p>
+                    The same instinct governs the raw layer: a
+                    <span class="mono">raw_observation</span> rejects interpretive fields outright, and
+                    the denylist is applied to unknown JSON keys too. Observations get recorded;
+                    inference happens later, in a different file, where it can be argued with.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <div class="prose reveal">
+
+                <h2 id="open">8 · Two criteria I cannot close alone</h2>
+
+                <p>
+                    The acceptance matrix, as of 2026-11-11, states its own score without rounding up:
+                    of the 29 criteria in the handoff it was built against, 23 are verified by a test,
+                    3 are verified but with a command or vocabulary that differs from the specification,
+                    1 is documentary and was checked by reading the cited artefacts, and 2 this
+                    repository cannot close by itself. The suite behind those claims is 479 test
+                    functions (475 <span class="mono">Test</span> and 4 <span class="mono">Fuzz</span>)
+                    across 25 packages, green under Go 1.27.4, with <span class="mono">govulncheck</span>
+                    reporting no vulnerabilities.
+                </p>
+
+                <p>
+                    The two open criteria are the ones an interviewer should press on, because no
+                    amount of local testing substitutes for them:
+                </p>
+
+                <ul>
+
+                    <li>
+                        <strong>Criterion 7 — reproducibility on clean CI.</strong> A workflow file is
+                        committed, but it does not execute the Docker laboratory, the lab has not been
+                        re-run on this machine (there is no Docker daemon here), and no external runner
+                        has produced an independent green build. So "reproducible" currently rests on
+                        <span class="mono">lab/build.sh</span> and 134 documented checks in
+                        <span class="mono">lab/verify.sh</span> that I ran myself. That is closer to
+                        "it works on my machine, and here is the receipt" than to CI.
+                    </li>
+
+                    <li>
+                        <strong>Criterion 16 — a stranger can read the output.</strong> The protocol is
+                        written: one security engineer outside the project, with WAF or proxy experience,
+                        who has not read the repository, given only two printed run reports and nothing
+                        else — no README, no matrix, no oral explanation. They have to explain three
+                        findings across three different types, say what each one does <em>not</em>
+                        assert, explain one <span class="mono">undetermined_area</span>, name what they
+                        would do on Monday, and run one published <span class="mono">reproduction_command</span>
+                        unmodified. It has not been executed. I can prove the report contains the right
+                        fields; I cannot yet prove a human can use it, and "clarity" is currently graded
+                        by the same person who wrote it.
+                    </li>
+
+                </ul>
+
+                <p>
+                    Both are marked ⚠ in the matrix rather than reclassified as failures or quietly
+                    dropped, and the document says why: "A ⚠ criterion is not a failed criterion; it
+                    is a criterion whose evidence does not exist yet." The rule from the specification —
+                    a failed criterion blocks delivery — applies to the first 27. The two ⚠ are declared
+                    in every delivery until they close.
+                </p>
+
+                <p>
+                    Which is the whole argument of this note, one level up. The instrument I built is
+                    designed so that a reader does not have to trust me. It would be indefensible if the
+                    first place that stopped applying was my own write-up of it.
+                </p>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">Related</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Security</span>
+                            <span class="chip chip--muted">Control plane</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="authorisation-as-code.html">
+                                Authorisation as code, not as a promise
+                            </a>
+                        </h3>
+
+                        <p>
+                            The other half of the same rule: a probe is only legal if a signed policy
+                            says so, at the moment it leaves. Policy evaluation on denials, measured.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>10 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Game design</span>
+                            <span class="chip chip--muted">Method</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="containment-loop.html">
+                                Designing a turn clock that punishes standing still
+                            </a>
+                        </h3>
+
+                        <p>
+                            The same re-runnability rule applied to a game: a reachability script found
+                            that one campaign act could not be won. Opinions would not have.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Read</dt>
+                        <dd>9 min</dd>
+
+                        <dt>Filed</dt>
+                        <dd>November 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Project</span>
+                            <span class="chip chip--muted">Security track</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="../cases/xammu/index.html">
+                                XAMMU — the case page
+                            </a>
+                        </h3>
+
+                        <p>
+                            Contracts, the inert corpus, the tamper stacks, and the artefacts this note
+                            is drawn from.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Track</dt>
+                        <dd>Security</dd>
+
+                        <dt>Version</dt>
+                        <dd>1.0.0</dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label">NEXT STEP</p>
+
+            <h2>Give me a target and a policy.</h2>
+
+            <p>
+                The useful test of this pipeline is not my fixture. If you have a perimeter you are
+                allowed to measure, I will show a run end to end: the signed authorisation, the budget,
+                the sealed bundle, and the gate failing or passing on thresholds you wrote. If you would
+                rather attack the method first, the two open criteria above are where I would start.
+            </p>
+
+            <div class="button-row">
+
+                <a href="mailto:martinezbluisf@gmail.com" class="button button-primary">Email me</a>
+
+                <a href="../security.html" class="button button-secondary">Go to the security track</a>
+
+                <a href="../writing.html" class="button button-secondary">All writing</a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Footer">
+
+            <a href="../games.html">Games</a>
+            <a href="../security.html">Security</a>
+            <a href="../writing.html">Writing</a>
+            <a href="../about.html">About</a>
+            <a href="evidence-you-can-re-run-es.html" lang="es">Español</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+<script src="../js/main.js"></script>
+
+</body>
+</html>

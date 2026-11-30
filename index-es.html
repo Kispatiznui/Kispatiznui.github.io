@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Luis Felipe Martínez — Diseño de juegos y seguridad web | Kispat</title>
+
+    <meta
+        name="description"
+        content="Portafolio de Luis Felipe Martínez (Kispat): juegos de navegador y de Windows publicados, y herramientas de seguridad escritas por mí. Puzzle de contención por turnos con 923 pruebas unitarias, juego de acción por oleadas en itch.io, perfilador de comportamiento de WAF XAMMU, kit de red team en Docker.">
+
+    <meta name="author" content="Luis Felipe Martínez">
+
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Luis Felipe Martínez — Diseño de juegos y seguridad web">
+    <meta property="og:description" content="Dos disciplinas, un método: construir el sistema, medirlo y documentar lo que hace en realidad.">
+    <meta property="og:image" content="https://kispatiznui.github.io/assets/img/hero-containment.jpg">
+    <meta property="og:url" content="https://kispatiznui.github.io/">
+    <meta name="twitter:card" content="summary_large_image">
+
+    <link rel="alternate" hreflang="es" href="index-es.html">
+    <link rel="alternate" hreflang="en" href="index.html">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+    <link rel="apple-touch-icon" href="/assets/favicon-180.png">
+    <meta name="theme-color" content="#07080a">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+<a class="skip-link" href="#main">Saltar al contenido</a>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+
+<!-- =====================================================
+     HEADER
+====================================================== -->
+
+<header class="site-header">
+
+    <div class="container nav-container">
+
+        <a href="index-es.html" class="logo">Kispat</a>
+
+        <button
+            class="menu-toggle"
+            type="button"
+            aria-label="Abrir navegación"
+            aria-expanded="false"
+            data-open-label="Menú"
+            data-close-label="Cerrar">Menú</button>
+
+        <nav class="navigation" aria-label="Navegación principal">
+
+            <a href="index-es.html"   class="nav-link active" aria-current="page">Inicio</a>
+            <a href="games-es.html"      class="nav-link">Juegos</a>
+            <a href="security-es.html"   class="nav-link nav-link--sec">Seguridad</a>
+            <a href="writing-es.html"    class="nav-link">Artículos</a>
+            <a href="about-es.html"      class="nav-link">Acerca de</a>
+
+            <span class="lang-switch" role="group" aria-label="Idioma">
+                <a href="index.html" lang="en">EN</a>
+                <a href="index-es.html" aria-current="true" lang="es">ES</a>
+            </span>
+
+        </nav>
+
+    </div>
+
+</header>
+
+
+<main id="main">
+
+    <!-- =================================================
+         HERO
+    ================================================== -->
+
+    <section class="hero">
+
+        <div class="container hero-grid">
+
+            <div class="hero-main reveal">
+
+                <p class="eyebrow">Luis Felipe Martínez · Kispat · Chía, Colombia</p>
+
+                <h1>
+                    Diseñador de juegos
+                    <br>
+                    <span>ingeniero de <span class="hl">seguridad</span></span>
+                </h1>
+
+                <p class="hero-description">
+                    Construyo sistemas con los que la gente interactúa: juegos que tienen que
+                    aguantar minuto a minuto, y herramientas de seguridad que tienen que aguantar
+                    que las revisen. Dos títulos publicados, cinco herramientas de seguridad
+                    propias y una práctica de auditorías corriendo en producción — cada afirmación
+                    de este sitio es algo que puedo abrir en mi máquina y mostrarte.
+                </p>
+
+                <div class="hero-actions">
+
+                    <a href="games-es.html" class="button button-primary">Ver los juegos</a>
+
+                    <a href="security-es.html" class="button button-secondary">Ver el trabajo de seguridad</a>
+
+                </div>
+
+            </div>
+
+            <div class="hero-side reveal">
+
+                <span class="side-index">01 / 05 · foco actual</span>
+
+                <ul class="hero-directions">
+
+                    <li>
+                        <span>KISPAT: DEAD SPACE</span>
+                        <b>v1.3.2</b>
+                    </li>
+
+                    <li>
+                        <span>THE SWARM BELOW</span>
+                        <b>1.0</b>
+                    </li>
+
+                    <li>
+                        <span>XAMMU</span>
+                        <b>v1.0.0</b>
+                    </li>
+
+                    <li>
+                        <span>Izkuna</span>
+                        <b>en producción</b>
+                    </li>
+
+                </ul>
+
+                <span class="side-status">Disponible para roles de diseño de juegos y de seguridad</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         HERO MEDIA
+    ================================================== -->
+
+    <section class="band" aria-label="Portada">
+
+        <div class="container">
+
+            <div class="hero-media reveal">
+
+                <img
+                    src="assets/img/hero-containment.jpg"
+                    alt="Arte de portada: una rejilla de contención oscura de láminas metálicas con una costura de luz carmesí, disolviéndose en una retícula de nodos de telemetría de acero frío."
+                    width="1800"
+                    height="1029"
+                    fetchpriority="high">
+
+                <span class="media-credit">Arte de portada generado con IA · todas las capturas de este sitio son capturas reales</span>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         TWO TRACKS
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading reveal">
+
+                <div>
+
+                    <p class="section-label">QUÉ HAGO</p>
+
+                    <h2>
+                        Dos disciplinas.
+                        <br>
+                        Un método.
+                    </h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Diseñar el loop, construirlo, instrumentarlo y después escribir lo que hace
+                    en realidad — incluidas las partes que todavía no funcionan. Ese hábito es el
+                    que permite probar los juegos y defender los hallazgos de seguridad.
+                </p>
+
+            </div>
+
+            <div class="track-split">
+
+                <a href="games-es.html" class="track-panel track-panel--game reveal">
+
+                    <div class="track-top">
+
+                        <p class="section-label section-label--game">TRACK A · JUEGOS</p>
+
+                        <span class="track-number">01</span>
+
+                    </div>
+
+                    <h3>Diseño de juegos<br>y publicación</h3>
+
+                    <p>
+                        Contención por turnos, combate por oleadas, deducción narrativa. Primero
+                        los sistemas: mapas de entrada, economía de la atención, estados de fallo,
+                        feedback. Los dos títulos principales salen como builds de Windows, no como
+                        demos en una carpeta.
+                    </p>
+
+                    <ul class="track-stats">
+
+                        <li class="chip chip--game">2 títulos publicados</li>
+                        <li class="chip chip--game">923 pruebas unitarias</li>
+                        <li class="chip chip--game">151 casos e2e</li>
+                        <li class="chip chip--game">7 idiomas</li>
+
+                    </ul>
+
+                    <span class="track-go">
+                        <span>Abrir la pista de juegos</span>
+                        <span>→</span>
+                    </span>
+
+                </a>
+
+                <a href="security-es.html" class="track-panel track-panel--sec reveal">
+
+                    <div class="track-top">
+
+                        <p class="section-label section-label--sec">TRACK B · SEGURIDAD</p>
+
+                        <span class="track-number">02</span>
+
+                    </div>
+
+                    <h3>Herramientas de red team<br>y auditorías</h3>
+
+                    <p>
+                        Herramientas que se mantienen dentro de una autorización escrita y producen
+                        evidencia que otra persona puede volver a ejecutar: un perfilador de
+                        comportamiento de WAF con manifiestos firmados, un kit de engagement en
+                        contenedores, telemetría de honeypots, orquestación con puertas de política.
+                    </p>
+
+                    <ul class="track-stats">
+
+                        <li class="chip chip--sec">475 pruebas en Go</li>
+                        <li class="chip chip--sec">21 módulos</li>
+                        <li class="chip chip--sec">4 autoauditorías con fecha</li>
+                        <li class="chip chip--sec">OWASP · WSTG</li>
+
+                    </ul>
+
+                    <span class="track-go">
+                        <span>Abrir la pista de seguridad</span>
+                        <span>→</span>
+                    </span>
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         FEATURED WORK
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--game reveal">Trabajo destacado</p>
+
+            <div class="card-grid card-grid--feature">
+
+                <!-- DEAD SPACE -->
+
+                <article class="media-card media-card--game reveal">
+
+                    <div class="card-media">
+
+                        <img
+                            src="assets/img/deadspace/03-board-tutorial.jpg"
+                            alt="Tablero de KISPAT: DEAD SPACE en el turno 4 de 30: una rejilla de 10 columnas de módulos sellados con dos brechas rojas, oxígeno al 88 por ciento, panel de estado a la izquierda y un panel de tutorial de contención a la derecha."
+                            width="1280"
+                            height="720"
+                            loading="lazy">
+
+                        <span class="card-flag card-flag--game">Publicado · Windows + Web</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">Puzzle de contención por turnos</p>
+
+                        <h3><a href="games-es.html#dead-space">KISPAT: DEAD SPACE</a></h3>
+
+                        <p>
+                            Un pozo de 10 columnas colapsa una fila cada dos turnos. Desplazas
+                            filas para alinear los huecos de modo que las infecciones drenen hacia
+                            una sola columna y las sellas — mientras oxígeno, estabilidad y
+                            realidad decaen cada uno en su propio reloj. Cuatro capas opcionales de
+                            mecánicas se desbloquean a lo largo de la campaña en lugar de caerse
+                            encima del jugador de golpe.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Versión</dt>
+                                <dd>1.3.2</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Archivos fuente</dt>
+                                <dd>172</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Pruebas unitarias</dt>
+                                <dd>923</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Casos E2E</dt>
+                                <dd>151</dd>
+                            </div>
+
+                        </dl>
+
+                        <div class="technology-list">
+
+                            <span>JavaScript</span>
+                            <span>three.js 0.187</span>
+                            <span>Vite</span>
+                            <span>Electron 39</span>
+                            <span>Playwright</span>
+
+                        </div>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a href="games-es.html#dead-space" class="project-link">
+                            <span>Desglose de diseño</span>
+                            <span>↗</span>
+                        </a>
+
+                        <span class="project-status">Build local · 4 instaladores</span>
+
+                    </div>
+
+                </article>
+
+
+                <!-- XAMMU -->
+
+                <article class="media-card media-card--sec reveal">
+
+                    <div class="card-media card-media--none" aria-hidden="false">
+
+                        <svg viewBox="0 0 400 150" role="img" aria-label="Diagrama: un corpus de sondas inerte entra por un único canal de salida autorizado, choca contra el perímetro y produce un paquete de evidencia firmado y encadenado por hash.">
+                            <defs>
+                                <style>
+                                    .ln { stroke: #5f9dc4; stroke-width: 1; fill: none; }
+                                    .bx { fill: none; stroke: #23282c; stroke-width: 1; }
+                                    .tx { fill: #9aa0a4; font: 500 9px "JetBrains Mono", monospace; letter-spacing: .08em; }
+                                    .hl { fill: #8cc6e8; }
+                                </style>
+                            </defs>
+                            <rect class="bx" x="8" y="52" width="86" height="46"/>
+                            <text class="tx" x="16" y="72">CORPUS</text>
+                            <text class="tx" x="16" y="84">INERTE</text>
+                            <path class="ln" d="M94 75h34"/>
+                            <rect class="bx" x="128" y="40" width="72" height="70"/>
+                            <text class="tx hl" x="136" y="66">FIRMADO</text>
+                            <text class="tx hl" x="136" y="78">C-09</text>
+                            <text class="tx" x="136" y="94">BLOQUEO</text>
+                            <path class="ln" d="M200 75h34"/>
+                            <rect class="bx" x="234" y="52" width="70" height="46"/>
+                            <text class="tx" x="242" y="72">PERÍMETRO</text>
+                            <text class="tx" x="242" y="84">CONDUCTA</text>
+                            <path class="ln" d="M304 75h30"/>
+                            <rect class="bx" x="334" y="30" width="58" height="90"/>
+                            <text class="tx hl" x="341" y="52">ED25519</text>
+                            <text class="tx" x="341" y="66">HASH</text>
+                            <text class="tx" x="341" y="78">CADENA</text>
+                            <text class="tx" x="341" y="94">PAQUETE</text>
+                        </svg>
+
+                        <span class="card-flag card-flag--sec">Público · Apache-2.0</span>
+
+                    </div>
+
+                    <div class="card-body">
+
+                        <p class="card-kicker">Perfilador de comportamiento defensivo</p>
+
+                        <h3><a href="cases/xammu/index-es.html">XAMMU</a></h3>
+
+                        <p>
+                            Un perímetro normalmente se describe, nunca se mide. XAMMU envía
+                            peticiones inertes con forma de marcador por un único canal autorizado
+                            y registra cómo lo trata de verdad el WAF en cinco dimensiones — y
+                            publica el resultado como un paquete encadenado por hash con un
+                            manifiesto Ed25519, para que quien lo lea pueda verificar que la
+                            evidencia no se editó después. No busca vulnerabilidades y no explota
+                            nada.
+                        </p>
+
+                        <dl class="metric-row">
+
+                            <div class="metric">
+                                <dt>Lenguaje</dt>
+                                <dd>Go 1.22</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Paquetes</dt>
+                                <dd>21</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Funciones de prueba</dt>
+                                <dd>475</dd>
+                            </div>
+
+                            <div class="metric">
+                                <dt>Archivos Go</dt>
+                                <dd>187</dd>
+                            </div>
+
+                        </dl>
+
+                        <div class="technology-list">
+
+                            <span>Go</span>
+                            <span>CLI</span>
+                            <span>Ed25519</span>
+                            <span>SARIF</span>
+                            <span>evidencia append-only</span>
+
+                        </div>
+
+                        <p class="card-note card-note--sec">
+                            Estado honesto: funcional y en revisión, no es un producto aprobado.
+                            Dos criterios de aceptación — CI y la revisión de un ingeniero externo —
+                            siguen abiertos.
+                        </p>
+
+                    </div>
+
+                    <div class="card-foot">
+
+                        <a href="https://github.com/founderkispat/Xammu" class="project-link" target="_blank" rel="noopener noreferrer">
+                            <span>Repositorio</span>
+                            <span>↗</span>
+                        </a>
+
+                        <a href="cases/xammu/index-es.html" class="project-link">
+                            <span>Expediente del caso</span>
+                            <span>→</span>
+                        </a>
+
+                    </div>
+
+                </article>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         NUMBERS
+    ================================================== -->
+
+    <section class="band--raise band">
+
+        <div class="container">
+
+            <div class="section-heading section-heading--stacked reveal">
+
+                <div>
+
+                    <p class="section-label">PRUEBAS, NO ADJETIVOS</p>
+
+                    <h2>Lo que hay realmente en disco.</h2>
+
+                </div>
+
+                <p class="section-intro">
+                    Cada cifra de abajo es contable en el repositorio del que sale. Cuando un
+                    proyecto está sin terminar, la ficha lo dice en lugar de redondearlo al alza.
+                </p>
+
+            </div>
+
+            <dl class="metric-row reveal">
+
+                <div class="metric">
+                    <dt>Juegos publicados</dt>
+                    <dd>2<small>instaladores de Windows + build de itch.io</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Herramientas de seguridad propias</dt>
+                    <dd>5<small>Go, Python, Docker</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Pruebas automatizadas</dt>
+                    <dd>1100+<small>entre DEAD SPACE, XAMMU, SSH-Trap, Izkuna</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Auditorías con fecha</dt>
+                    <dd>4<small>sobre mi propia plataforma · 0 informes de cliente publicados</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Idiomas localizados</dt>
+                    <dd>7<small>EN · ES · FR · PT-BR · ZH-Hans · KO · JA</small></dd>
+                </div>
+
+                <div class="metric">
+                    <dt>Artículos escritos</dt>
+                    <dd>4<small>post-mortems de diseño y notas de método</small></dd>
+                </div>
+
+            </dl>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         WRITING PREVIEW
+    ================================================== -->
+
+    <section class="band">
+
+        <div class="container">
+
+            <p class="rule rule--sec reveal">Artículos</p>
+
+            <div class="writing-list reveal">
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--game">Diseño de juegos</span>
+                            <span class="chip chip--muted">Post-mortem</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/containment-loop-es.html">
+                                Diseñar un reloj de turnos que castiga quedarse quieto
+                            </a>
+                        </h3>
+
+                        <p>
+                            Por qué DEAD SPACE colapsa una fila cada dos turnos, qué le hizo esa
+                            única restricción a la economía de oxígeno y las tres mecánicas que
+                            corté porque hacían que esperar saliera gratis.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>9 min</dd>
+                        <dt>Publicado</dt>
+                        <dd>Noviembre 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Seguridad</span>
+                            <span class="chip chip--muted">Método</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/evidence-you-can-re-run-es.html">
+                                Evidencia que otro puede volver a ejecutar
+                            </a>
+                        </h3>
+
+                        <p>
+                            Un hallazgo que no se puede reproducir es una opinión. Cómo estructura
+                            XAMMU una ejecución — corpus inerte, un solo canal de salida, manifiesto
+                            firmado, cadena append-only — para que quien la lea tenga los mismos
+                            artefactos que yo.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>11 min</dd>
+                        <dt>Publicado</dt>
+                        <dd>Noviembre 2026</dd>
+
+                    </dl>
+
+                </article>
+
+                <article class="article-card">
+
+                    <div>
+
+                        <div class="article-meta">
+
+                            <span class="chip chip--sec">Seguridad</span>
+                            <span class="chip chip--muted">Control de acceso</span>
+
+                        </div>
+
+                        <h3>
+                            <a href="writing/authorisation-as-code-es.html">
+                                Autorización como código, no como promesa
+                            </a>
+                        </h3>
+
+                        <p>
+                            Las declaraciones de alcance se ignoran cuando aprieta la fecha. Notas
+                            sobre cómo hacerlas cumplir desde la herramienta: allowlists de CIDR,
+                            ventanas de tiempo, límites de tasa por objetivo y un ledger encadenado
+                            por hash que registra cada negativa.
+                        </p>
+
+                    </div>
+
+                    <dl class="article-side">
+
+                        <dt>Lectura</dt>
+                        <dd>10 min</dd>
+                        <dt>Publicado</dt>
+                        <dd>Noviembre 2026</dd>
+
+                    </dl>
+
+                </article>
+
+            </div>
+
+            <p style="margin-top:1.6rem">
+
+                <a href="writing-es.html" class="text-link">
+                    <span>Todos los artículos</span>
+                    <span>→</span>
+                </a>
+
+            </p>
+
+        </div>
+
+    </section>
+
+
+    <!-- =================================================
+         CONTACT + SOCIAL
+    ================================================== -->
+
+    <section class="contact-section">
+
+        <div class="container contact-content reveal">
+
+            <p class="section-label">CONTACTO Y PERFILES</p>
+
+            <h2>
+                Elige la pista.
+                <br>
+                Manda el problema.
+            </h2>
+
+            <p>
+                Abierto a roles de diseño de juegos y de programación de gameplay, y a trabajo de
+                ingeniería de seguridad — detection engineering, evaluación de aplicaciones web,
+                tooling. Vivo en Chía, disponible para presencial en Bogotá, híbrido o remoto.
+            </p>
+
+            <div class="social-rail">
+
+                <a class="social-item social-item--game" href="mailto:martinezbluisf@gmail.com">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2V5zm2 2v.2l8 5.3 8-5.3V7H4z"/></svg>
+
+                    <span class="social-label">
+                        <b>Correo</b>
+                        <span>martinezbluisf@gmail.com</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item" href="https://github.com/Kispatiznui" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 00-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 3 .8.1-.7.3-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 015 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .3.3.6.9.6 1.9v2.8c0 .3.2.6.7.5A10 10 0 0012 2z"/></svg>
+
+                    <span class="social-label">
+                        <b>GitHub · personal</b>
+                        <span>github.com/Kispatiznui</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item" href="https://github.com/founderkispat" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4V4zm2 4v8h12v-8H6zm2 2h8v4H8v-4z"/></svg>
+
+                    <span class="social-label">
+                        <b>GitHub · Izkuna</b>
+                        <span>github.com/founderkispat</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item social-item--game" href="https://kispatiznui.itch.io/the-swarm-below" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l1.3-3h13.4L20 7v2.3c0 .9-.8 1.6-1.7 1.6-.9 0-1.7-.7-1.7-1.6 0 .9-.8 1.6-1.7 1.6s-1.7-.7-1.7-1.6c0 .9-.8 1.6-1.7 1.6S6.8 9.8 6.8 8.9c0 .9-.8 1.6-1.7 1.6S3.4 9.8 3.4 8.9L4 7zm-.6 4.6c.7 0 1.3.3 1.7.8.4-.5 1-.8 1.7-.8s1.3.3 1.7.8c.4-.5 1-.8 1.7-.8s1.3.3 1.7.8c.4-.5 1-.8 1.7-.8s1.3.3 1.7.8c.4-.5 1-.8 1.7-.8.8 0 1.5.4 2 1l-1 5.3c-.2 1.1-1.2 1.9-2.3 1.9H6.3c-1.1 0-2.1-.8-2.3-1.9l-1-5.3c.5-.6 1.2-1 2-1z"/></svg>
+
+                    <span class="social-label">
+                        <b>itch.io</b>
+                        <span>kispatiznui.itch.io</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item social-item--game" href="https://x.com/Kispatdreams" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.5 3h3.2l-7 8 7.3 10h-6l-4.3-6-4.9 6H1.6l7.5-8.6L2.2 3h6.1l3.9 5.5L17.5 3zm-1.1 16.6h1.8L7.6 4.8H5.7l10.7 14.8z"/></svg>
+
+                    <span class="social-label">
+                        <b>X · bitácora de desarrollo</b>
+                        <span>x.com/Kispatdreams</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item" href="https://www.linkedin.com/in/luis-felipe-martinez-637605316" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.98 3.5a2.5 2.5 0 11-.02 5 2.5 2.5 0 01.02-5zM3 9h4v12H3V9zm7 0h3.8v1.7h.05c.53-.95 1.83-1.95 3.77-1.95C21.6 8.75 22 11 22 14.1V21h-4v-6.2c0-1.5-.03-3.4-2.1-3.4-2.1 0-2.4 1.6-2.4 3.3V21h-4V9z"/></svg>
+
+                    <span class="social-label">
+                        <b>LinkedIn</b>
+                        <span>luis-felipe-martinez</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item" href="https://izkuna.site" target="_blank" rel="noopener noreferrer">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5l8-3zm0 2.2L6 6.4V11c0 3.9 2.4 7 6 8.7 3.6-1.7 6-4.8 6-8.7V6.4l-6-2.2zM8.6 12.4l1.4 1.4 3.4-3.4 1.4 1.4-4.8 4.8-2.8-2.8 1.4-1.4z"/></svg>
+
+                    <span class="social-label">
+                        <b>Izkuna · práctica de auditorías</b>
+                        <span>izkuna.site</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+                <a class="social-item" href="cv-luis-martinez-en.html">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l4 4v14H6V2zm2 3v12h7V8h-2V5H8zm1.5 5h4v1.5h-4zm0 3h4v1.5h-4z"/></svg>
+
+                    <span class="social-label">
+                        <b>Curriculum vitae</b>
+                        <span>EN · ES · una página</span>
+                    </span>
+
+                    <span class="arrow" aria-hidden="true">↗</span>
+
+                </a>
+
+            </div>
+
+            <p class="footnote">
+                Los perfiles de Bugcrowd, HackerOne y HackTheBox no están aquí todavía porque no he
+                publicado un handle verificado para ellos. Pregunta y te mando el enlace del perfil
+                directamente — prefiero entregar el de verdad antes que imprimir una suposición.
+            </p>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<!-- =====================================================
+     FOOTER
+====================================================== -->
+
+<footer class="site-footer">
+
+    <div class="container footer-content">
+
+        <p>© <span id="year"></span> Luis Felipe Martínez · Kispat</p>
+
+        <nav class="footer-nav" aria-label="Pie de página">
+
+            <a href="games-es.html">Juegos</a>
+            <a href="security-es.html">Seguridad</a>
+            <a href="writing-es.html">Artículos</a>
+            <a href="about-es.html">Acerca de</a>
+            <a href="index.html" lang="en">English</a>
+
+        </nav>
+
+    </div>
+
+</footer>
+
+
+<script src="js/main.js"></script>
+
+</body>
+</html>
